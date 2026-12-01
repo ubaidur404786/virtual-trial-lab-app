@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Chapter, Code, Explain, Term } from "../components/ui.jsx";
+import { Chapter, Code, Drug, Explain, Source, Term } from "../components/ui.jsx";
 import { COLORS, patients, ulcers, visits } from "../data.js";
 
 function Table({ title, color, cols, rows, keyCol, note, id }) {
@@ -68,8 +68,8 @@ export default function DataMap() {
             note="1 row = 1 patient"
             cols={[
               { k: "patient_id", tag: "PK", f: (r) => r.pid },
-              { k: "treatment", f: (r) => <span style={{ color: r.A ? COLORS.A : COLORS.P }}>{r.A ? "A" : "Placebo"}</span> },
-              { k: "therapy B", f: (r) => (r.B ? <span style={{ color: COLORS.B }}>yes</span> : "no") },
+              { k: "treatment", f: (r) => <span style={{ color: r.A ? COLORS.A : COLORS.P }}>{r.A ? "A (sildenafil)" : "Placebo"}</span> },
+              { k: "background_therapy_B", f: (r) => (r.B ? <span style={{ color: COLORS.B }}>1 (bosentan)</span> : "0 (no)") },
               { k: "age", f: (r) => r.age.toFixed(0) },
               { k: "last week", f: (r) => r.last },
             ]}
@@ -124,11 +124,12 @@ export default function DataMap() {
                 <li>Each patient has <b>1 to 8 ulcers</b> and <b>exactly 4 visit rows</b> (83 × 4 = 332).</li>
                 <li>Ulcers of the <b>same patient</b> share the same body and blood flow, so they are <b>not independent</b>. This matters a lot later (clustering).</li>
                 <li>An empty value in a visit is a missed visit, which is <b>censoring</b>, not a data error.</li>
+                <li>Column <code>treatment</code> holds <b>"A"</b> for <Drug k="A" /> or <b>"Placebo"</b>. <code>background_therapy_B</code> = 1 means the patient takes <Drug k="B" />.</li>
               </ul>
             ),
             Code: (
               <Code hl={[2, 3]}>{`# bring the treatment group into the ulcer table
-ulc = ulcers.merge(patients[["patient_id", "treatment", "background_therapy_B"]],
+ulc = ulcers.merge(patients[["patient_id", "treatment", "background_therapy_B"]],   # A = sildenafil, B = bosentan
                    on="patient_id", how="left", validate="many_to_one")
 
 # 1) every patient_id in ulcers and visits exists in patients
@@ -138,6 +139,7 @@ print(visits.patient_id.isin(patients.patient_id).all())`}</Code>
           }}
         />
       </div>
+      <Source nb="3" />
     </Chapter>
   );
 }

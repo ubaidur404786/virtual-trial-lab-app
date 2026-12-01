@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Chapter, Code, Explain, Term } from "../components/ui.jsx";
+import { Chapter, Code, Explain, Extra, Source, Term } from "../components/ui.jsx";
 import { COLORS, km, ulcers } from "../data.js";
 
 // pick a mix of real ulcers: healed at 4, 8, 12 and censored at 4, 8, 12
@@ -30,7 +30,7 @@ export default function Censoring() {
     return () => clearInterval(id);
   }, [run]);
 
-  const W = 640, left = 92, right = 40, laneH = 30, top = 34;
+  const W = 640, left = 112, right = 40, laneH = 30, top = 34;
   const H = top + rows.length * laneH + 30;
   const x = (w) => left + (w / 12) * (W - left - right);
   const seen = Math.floor(week / 4) * 4; // last visit that happened
@@ -72,7 +72,7 @@ export default function Censoring() {
               const reached = week >= end;
               return (
                 <g key={u.id}>
-                  <text x={8} y={y + 4} fontSize="11.5" fill={u.A ? COLORS.A : COLORS.P}>{u.id} {u.A ? "A" : "Placebo"}</text>
+                  <text x={8} y={y + 4} fontSize="11.5" fill={u.A ? COLORS.A : COLORS.P}>{u.id} {u.A ? "sildenafil" : "placebo"}</text>
                   <line x1={x(0)} x2={x(shown)} y1={y} y2={y} stroke="rgba(23,32,51,.35)" strokeWidth="5" strokeLinecap="round" />
                   {u.e === 1 && reached && (
                     <>
@@ -133,14 +133,23 @@ ulc["event_healed"].value_counts()    # 1: 137, 0: 55`}</Code>
             <table className="t">
               <thead><tr><th>healed by week 12</th><th className="num">naive count</th><th className="num">Kaplan-Meier</th></tr></thead>
               <tbody>
-                <tr><td style={{ color: COLORS.A }}>A</td><td className="num">{(naive(1) * 100).toFixed(1)}%</td><td className="num"><b>{(kmHealed(km.A) * 100).toFixed(1)}%</b></td></tr>
-                <tr><td style={{ color: COLORS.P }}>Placebo</td><td className="num">{(naive(0) * 100).toFixed(1)}%</td><td className="num"><b>{(kmHealed(km.P) * 100).toFixed(1)}%</b></td></tr>
+                <tr><td style={{ color: COLORS.A }}>sildenafil</td><td className="num">{(naive(1) * 100).toFixed(1)}%</td><td className="num"><b>{(kmHealed(km.A) * 100).toFixed(1)}%</b></td></tr>
+                <tr><td style={{ color: COLORS.P }}>placebo</td><td className="num">{(naive(0) * 100).toFixed(1)}%</td><td className="num"><b>{(kmHealed(km.P) * 100).toFixed(1)}%</b></td></tr>
               </tbody>
             </table>
             <p className="note mt">Kaplan-Meier (next chapter) uses the censored ulcers correctly: they count while we can see them, then leave the risk set.</p>
           </div>
+          <Extra
+            title="the paper's own warning about these visit times"
+            flow={`ulcer X heals at week 8 + 5 days    -> next visit week 12 -> recorded "healed at 12"
+ulcer Y heals at week 8 + 25 days   -> next visit week 12 -> recorded "healed at 12"
+              very different real times, the same number in the data (a "tie")`}
+          >
+            <p>The authors list this as a limitation: time to healing is <b>inaccurate</b> when ulcers are only checked every 4 weeks. Chapter 10 shows that these tied times also make the statistical test a bit too optimistic.</p>
+          </Extra>
         </div>
       </div>
+      <Source nb="4 and 7.1" paper="Discussion, reasons for not reaching the primary end point" />
     </Chapter>
   );
 }

@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, animate, motion } from "framer-motion";
 
 /** Shared story state: which chapter answers the reader has revealed (the "case file"). */
-export const StoryContext = createContext({ known: {}, reveal: () => {}, total: 11 });
+export const StoryContext = createContext({ known: {}, reveal: () => {}, total: 18 });
 export const useStory = () => useContext(StoryContext);
 
 /** Side panel with tabs: every chapter explains the same idea in a few ways. */
@@ -88,16 +88,163 @@ export function Verdict({ p, alpha = 0.05, what = "H0" }) {
   );
 }
 
+// ---------- popups (glossary words and drug names) ----------
+// Open the popup above the word, or below it when there is no room above; slide it sideways so it stays
+// inside the window. Returns the props to put on the popup (motion.span).
+function usePopup(ref, open, width) {
+  const [pl, setPl] = useState({ below: false, shift: 0 });
+  useLayoutEffect(() => {
+    if (!open || !ref.current) return;
+    const r = ref.current.getBoundingClientRect();
+    const half = Math.min(width, window.innerWidth * 0.86) / 2;
+    const cx = r.left + r.width / 2;
+    let shift = 0;
+    if (cx - half < 8) shift = 8 - (cx - half);
+    if (cx + half > window.innerWidth - 8) shift = window.innerWidth - 8 - (cx + half);
+    setPl({ below: r.top < 320, shift });
+  }, [open, ref, width]);
+  return {
+    className: pl.below ? "is-below" : "",
+    style: { left: `calc(50% + ${pl.shift}px)`, "--arrow": `${-pl.shift}px` },
+    initial: { opacity: 0, x: "-50%", y: pl.below ? -4 : 4 },
+    animate: { opacity: 1, x: "-50%", y: 0 },
+    exit: { opacity: 0 },
+    transition: { duration: 0.15 },
+  };
+}
+
+// ---------- the drugs: the data files call them A and B, the paper gives the real names ----------
+// Hover (or tap) a drug name anywhere in the app to see what it is and how it is called in the data files.
+const DRUGS = {
+  A: {
+    name: "Sildenafil",
+    tag: "A",
+    color: "#0c8599",
+    rows: [
+      ["In the data files", <>treatment = <b>"A"</b> (column <code>treatment</code>)</>],
+      ["Dose", "20 mg by mouth, 3 times a day, for 12 weeks"],
+      ["What it does", "relaxes the small blood vessels (a PDE-5 inhibitor, the same molecule as Viagra), so more blood reaches the fingers"],
+      ["In this trial", <>given by <b>coin toss</b> (randomised): 42 of 83 patients, 89 ulcers</>],
+    ],
+  },
+  B: {
+    name: "Bosentan",
+    tag: "B",
+    color: "#7048e8",
+    rows: [
+      ["In the data files", <><b>background therapy B</b> (column <code>background_therapy_B</code> = 1)</>],
+      ["What it does", "blocks endothelin, a hormone that squeezes the vessels (an endothelin receptor antagonist)"],
+      ["Known effect", "approved to PREVENT new finger ulcers in systemic sclerosis; it did not speed up healing in an earlier trial (RAPIDS-2)"],
+      ["In this trial", <>NOT given by the trial: patients already took it (stable dose for 1 month or more). <b>Not randomised</b>: 28 of 83 patients (15 sildenafil, 13 placebo), 80 ulcers</>],
+    ],
+  },
+  P: {
+    name: "Placebo",
+    tag: "P",
+    color: "#868e96",
+    rows: [
+      ["In the data files", <>treatment = <b>"Placebo"</b></>],
+      ["What it is", "a pill that looks exactly like sildenafil but has no drug in it"],
+      ["Why", "so that patients and doctors cannot tell the groups apart; any difference then comes from the drug"],
+      ["In this trial", "41 of 83 patients, 103 ulcers"],
+    ],
+  },
+};
+
+/**
+ * A drug name with an info popup.  <Drug k="A" /> writes "sildenafil" with a small "A" tag;
+ * hovering shows that sildenafil is "treatment A" in the data files, its dose and what it does.
+ * Props: k = "A" | "B" | "P", cap = start with a capital letter, children = other text to show.
+ */
+export function Drug({ k, cap = false, children }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const pop = usePopup(ref, open, 340);
+  const d = DRUGS[k];
+  const word = children ?? (cap ? d.name : d.name.toLowerCase());
+  return (
+    <button
+      type="button"
+      ref={ref}
+      className="drug"
+      style={{ "--drug": d.color }}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={() => setOpen(false)}
+      onClick={() => setOpen((o) => !o)}
+      aria-describedby={open ? `drug-${k}` : undefined}
+    >
+      {word}
+      {k !== "P" && <span className="drug__tag" aria-hidden="true">{d.tag}</span>}
+      <AnimatePresence>
+        {open && (
+          <motion.span id={`drug-${k}`} role="tooltip" {...pop} className={`term__pop drug__pop ${pop.className}`}>
+            <span className="drug__head">
+              {d.name}
+              {k !== "P" && <span className="drug__chip">= "{k === "A" ? "treatment A" : "therapy B"}" in the data</span>}
+            </span>
+            {d.rows.map(([label, text]) => (
+              <span key={label} className="drug__row"><span className="drug__label">{label}</span><span>{text}</span></span>
+            ))}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </button>
+  );
+}
+
+/**
+ * "Extra details" box, like in the notebook: a tiny dummy example worked by hand.
+ * flow = lines shown as input -> calculation -> output (monospace), children = plain words around it.
+ */
+export function Extra({ title, flow, children }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`extra${open ? " is-open" : ""}`}>
+      <button type="button" className="extra__head" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span className="extra__icon">{open ? "−" : "+"}</span>
+        <span><b>Extra details:</b> {title}</span>
+      </button>
+      {open && (
+        <motion.div className="extra__body" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}>
+          {children}
+          {flow && <pre className="code">{flow.replace(/^\n/, "")}</pre>}
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
+/** Where to read more: the notebook section and/or the paper page behind a chapter. */
+export function Source({ nb, paper }) {
+  return (
+    <p className="source">
+      {nb && <>Notebook: <b>Section {nb}</b> of <code>prepare_notebook/version1_DU_trial_analysis.ipynb</code>. </>}
+      {paper && <>Paper: <b>{paper}</b> (Hachulla et al., Ann Rheum Dis 2015).</>}
+    </p>
+  );
+}
+
 // ---------- glossary: plain definitions on hover, focus or tap ----------
 const GLOSSARY = {
+  mcse: <><b>Monte-Carlo error</b>: a % counted over R virtual trials is itself uncertain, like a coin tossed R times. Its error is √(rate × (1 − rate) / R). More trials, smaller error.</>,
+  winner: <><b>Winner's curse</b>: the trials that “win” (small p) are often the ones where chance pushed the estimate up. So a published effect from a small trial is usually <b>too big</b>.</>,
+  confounding: <><b>Confounding</b>: a third thing (here: how sick the patient is) is linked to both the treatment choice and the result, and creates a fake link between them.</>,
+  enrich: <><b>Enrichment</b>: recruiting more of the patients you care about (here: half of the patients on bosentan instead of one third).</>,
+  sandwich: <><b>Robust (sandwich) SE</b>: an error bar that allows ulcers of the same patient to be linked. It is a large-sample method: with few patients it is a bit <b>too small</b>.</>,
+  ties: <><b>Ties</b>: many ulcers get exactly the same time (week 4, 8 or 12) because we only look at visits. Survival models must decide how to share these tied times.</>,
+  subgroup: <><b>Subgroup analysis</b>: testing the drug only inside one part of the patients (here: bosentan users). Small and easy to over-read; it is not a test of a difference between groups.</>,
+  onesided: <><b>One-sided test</b> looks only for “better”; a <b>two-sided</b> test looks for “better or worse”. Two-sided needs more patients for the same power.</>,
+  severity: <><b>Severity</b> here = 3 or more ulcers at entry (the trial's own stratification rule). Sicker patients heal slower and take bosentan more often.</>,
   censored: <>An ulcer we <b>stopped watching</b> before it healed (the patient left, or the study ended). Not a failure: we just do not know what happened next.</>,
   hazard: <>The <b>chance to heal right now</b> for an ulcer that is still open.</>,
-  hr: <><b>Hazard ratio</b> = healing chance with A ÷ healing chance with Placebo. 1 = same speed. Above 1 = A heals faster.</>,
-  pvalue: <>If A did nothing (H0 true), the <b>chance to see a result at least this big</b> just by luck. Small p = surprising under H0.</>,
+  hr: <><b>Hazard ratio</b> = healing chance with sildenafil ÷ healing chance with placebo. 1 = same speed. Above 1 = sildenafil heals faster.</>,
+  pvalue: <>If the drug did nothing (H0 true), the <b>chance to see a result at least this big</b> just by luck. Small p = surprising under H0.</>,
   alpha: <>The line we draw before testing, usually <b>0.05</b>. If p is below it, we reject H0.</>,
-  h0: <>The "nothing special" claim we try to reject, for example <b>"A heals at the same speed as Placebo"</b>.</>,
+  h0: <>The "nothing special" claim we try to reject, for example <b>"sildenafil heals at the same speed as placebo"</b>.</>,
   power: <>If the effect is <b>real</b>, the chance that the trial finds it (p &lt; 0.05). 80% is the usual goal.</>,
-  interaction: <>When the effect of one thing <b>depends on</b> another. Here: does A work <b>better when B is present</b>?</>,
+  interaction: <>When the effect of one thing <b>depends on</b> another. Here: does sildenafil work <b>better in patients who also take bosentan</b>?</>,
   km: <><b>Kaplan-Meier</b>: a staircase curve of the share of ulcers still open over time, which handles censored ulcers correctly.</>,
   cox: <><b>Cox model</b>: compares healing speed between groups and gives a hazard ratio with a p-value.</>,
   frailty: <>A hidden <b>healing strength</b> per patient. Strong healers heal all their ulcers fast, so ulcers of one patient are linked.</>,
@@ -108,9 +255,12 @@ const GLOSSARY = {
 
 export function Term({ k, children }) {
   const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  const pop = usePopup(ref, open, 280);
   return (
     <button
       type="button"
+      ref={ref}
       className="term"
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
@@ -122,7 +272,7 @@ export function Term({ k, children }) {
       {children}
       <AnimatePresence>
         {open && (
-          <motion.span id={`g-${k}`} role="tooltip" className="term__pop" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
+          <motion.span id={`g-${k}`} role="tooltip" {...pop} className={`term__pop ${pop.className}`}>
             {GLOSSARY[k]}
           </motion.span>
         )}

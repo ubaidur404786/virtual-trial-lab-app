@@ -1,24 +1,33 @@
+// Chapter 11 (email item B5): how often does a trial find H? One effect size is not enough: a grid of
+// effect sizes x trial sizes gives a power table. The reader can also run virtual trials live in the browser.
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Chapter, Explain, Slider, Term } from "../components/ui.jsx";
-import { COLORS, sim } from "../data.js";
+import { Chapter, Explain, Extra, Slider, Source, Term } from "../components/ui.jsx";
+import { COLORS, sim, toGen } from "../data.js";
 import { interactionTest, makeRng, makeVirtualTrial } from "../lib/stats.js";
 import { settingsToCfg } from "./Generator.jsx";
 
 const BINS = 20;
-const powerAt = (n) => sim.power.find((d) => d.scenario === "H true" && d.patients === n)["% of trials with p < 0.05"];
-const power83 = powerAt(83);
-const power200 = powerAt(200);
+const G = sim.power_grid;                        // rows = patients, columns = true interaction HR
+const cell = (n, hr) => G.table[G.patients.indexOf(n)][G.hr.indexOf(hr)];
+
+// colour of a power cell: red-ish below 50, amber 50-80, green from 80
+const heat = (v, isNull) => {
+  if (isNull) return v > 7 ? "#ffe3e3" : "#f1f3f5";
+  if (v >= 80) return `rgba(47,158,68,${0.25 + (v - 80) / 40})`;
+  if (v >= 50) return `rgba(245,159,0,${0.2 + (v - 50) / 100})`;
+  return `rgba(224,49,49,${0.08 + v / 300})`;
+};
 
 function Rain({ ps, falling }) {
-  const W = 640, H = 250, l = 30, r = 12, base = H - 30;
+  const W = 640, H = 230, l = 30, r = 12, base = H - 30;
   const counts = new Array(BINS).fill(0);
   ps.forEach((p) => (counts[Math.min(BINS - 1, Math.floor(p * BINS))] += 1));
   const maxC = Math.max(12, ...counts);
   const bw = (W - l - r) / BINS;
   const x = (p) => l + p * (W - l - r);
   return (
-    <svg viewBox={`0 0 ${W} ${H}`}>
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Histogram of p-values of the virtual trials">
       <rect x={x(0)} y={14} width={bw} height={base - 14} fill="rgba(224,49,49,.08)" />
       <text x={x(0) + 4} y={28} fontSize="11" fill={COLORS.reject} fontWeight="700">p &lt; 0.05: "found it"</text>
       {counts.map((c, i) => (
@@ -38,35 +47,36 @@ function Rain({ ps, falling }) {
   );
 }
 
-function PowerCurve({ live }) {
-  const W = 640, H = 240, l = 46, r = 16, t = 14, b = 34;
-  const pts = sim.power.filter((d) => d.scenario === "H true");
-  const x = (n) => l + (n / 820) * (W - l - r);
-  const y = (v) => t + (1 - v / 100) * (H - t - b);
-  const key = "% of trials with p < 0.05";
-  const d = pts.map((p, i) => `${i ? "L" : "M"}${x(p.patients)},${y(p[key])}`).join(" ");
+// the power table as a heat map; clicking a cell loads that world into the live controls
+function PowerTable({ pick, picked }) {
   return (
-    <svg viewBox={`0 0 ${W} ${H}`}>
-      {[0, 20, 40, 60, 80, 100].map((v) => (
-        <g key={v}><line x1={l} x2={W - r} y1={y(v)} y2={y(v)} stroke="rgba(23,32,51,.07)" /><text x={l - 6} y={y(v) + 4} fontSize="11" textAnchor="end" fill="#5b6478">{v}%</text></g>
-      ))}
-      <line x1={l} x2={W - r} y1={y(80)} y2={y(80)} stroke={COLORS.heal} strokeDasharray="5 4" />
-      <text x={W - r} y={y(80) - 5} fontSize="11" textAnchor="end" fill={COLORS.heal}>80% power (usual goal)</text>
-      <line x1={x(83)} x2={x(83)} y1={t} y2={H - b} stroke="rgba(23,32,51,.35)" strokeDasharray="2 4" />
-      <text x={x(83) + 4} y={t + 10} fontSize="11" fill="#5b6478">real trial: 83</text>
-      <motion.path d={d} fill="none" stroke={COLORS.B} strokeWidth="3" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.4 }} />
-      {pts.map((p) => (
-        <g key={p.patients}>
-          <circle cx={x(p.patients)} cy={y(p[key])} r="5" fill={COLORS.B} />
-          <text x={x(p.patients)} y={y(p[key]) + 18} textAnchor="middle" fontSize="11" fill="#3d4659">{p[key].toFixed(0)}%</text>
-        </g>
-      ))}
-      {live.map((p, i) => (
-        <motion.circle key={i} initial={{ r: 0 }} animate={{ r: 7 }} cx={x(p.n)} cy={y(p.share)} fill="none" stroke={COLORS.gold} strokeWidth="2.5" />
-      ))}
-      {[0, 200, 400, 600, 800].map((n) => <text key={n} x={x(n)} y={H - b + 16} textAnchor="middle" fontSize="11" fill="#5b6478">{n}</text>)}
-      <text x={W - r} y={H - 2} textAnchor="end" fontSize="11" fill="#5b6478">patients in the trial →</text>
-    </svg>
+    <div className="scroll">
+      <table className="t heat">
+        <thead>
+          <tr>
+            <th>patients ↓ / true interaction →</th>
+            {G.hr.map((h) => <th key={h} className="num" style={{ textAlign: "center" }}>{h === 1 ? "1.0 (H false)" : h}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {G.patients.map((n, i) => (
+            <tr key={n}>
+              <td><b>{n}</b>{n === 83 ? " (SEDUCE)" : n === 120 ? " (SEDUCE plan)" : ""}</td>
+              {G.hr.map((h, j) => {
+                const v = G.table[i][j];
+                const on = picked && picked.n === n && picked.hr === h;
+                return (
+                  <td key={h} className="cell" style={{ background: heat(v, h === 1), outline: on ? "2px solid #172033" : "none", cursor: "pointer" }}
+                    onClick={() => pick(n, h)} title="Click to load this world into the live controls">
+                    {v.toFixed(v >= 99.95 ? 0 : 1)}%
+                  </td>
+                );
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -75,8 +85,8 @@ export default function ManyTrials({ settings, setSettings }) {
   const [falling, setFalling] = useState([]);
   const [running, setRunning] = useState(false);
   const [nTrials, setNTrials] = useState(200);
-  const [live, setLive] = useState([]);
   const [replayKey, setReplayKey] = useState(null);
+  const [picked, setPicked] = useState(null);
   const stop = useRef(false);
 
   const runLive = () => {
@@ -100,10 +110,7 @@ export default function ManyTrials({ settings, setSettings }) {
       setPs(out.slice());
       setFalling((f) => [...f.slice(-30), ...batch]);
       if (out.length < nTrials) requestAnimationFrame(tick);
-      else {
-        setRunning(false);
-        if (settings.hOn) setLive((l) => [...l, { n: settings.n, share: (out.filter((p) => p < 0.05).length / out.length) * 100 }]);
-      }
+      else setRunning(false);
     };
     requestAnimationFrame(tick);
   };
@@ -113,54 +120,67 @@ export default function ManyTrials({ settings, setSettings }) {
     stop.current = true;
     setReplayKey(k);
     const all = sim.trials[k].p;
+    const step = Math.ceil(all.length / 160);
     let i = 0;
     setPs([]);
     const t = setInterval(() => {
-      i = Math.min(all.length, i + 6);
+      i = Math.min(all.length, i + step);
       setPs(all.slice(0, i));
       setFalling(all.slice(Math.max(0, i - 6), i).map((p, j) => ({ id: `${k}-${i}-${j}`, p })));
       if (i >= all.length) clearInterval(t);
     }, 40);
   };
 
+  // a click on the table sets the live world: H false for 1.0, otherwise H true with that effect
+  const pick = (n, hr) => {
+    setPicked({ n, hr });
+    setSettings({ ...settings, n, hOn: hr !== 1, axb: hr === 1 ? settings.axb : toGen(hr) });
+  };
+
   const share = ps.length ? (ps.filter((p) => p < 0.05).length / ps.length) * 100 : 0;
   const hTrue = replayKey ? replayKey.startsWith("H true") : settings.hOn;
-  const fa = sim.checks.false_alarm;
+  const p83 = cell(83, 2.45);
 
   return (
     <Chapter
-      n={8}
+      n={11}
       kicker="the simulator"
       title="Could a trial of 83 patients find H at all?"
-      lead={<>One trial can be lucky or unlucky, so we run <b>hundreds</b>. With H <b>false</b>, the share of “p &lt; 0.05” is the <Term k="falsealarm">false alarm</Term> rate (should be 5%). With H <b>true</b>, it is the <Term k="power">power</Term>. Press “Run trials” and watch the p-values fall.</>}
-      answer={<>Only {power83.toFixed(0)}% of the time, even if H is true with the size we saw, so the trial would miss it about 4 times in 10. With 200 patients it would find it {power200.toFixed(0)}% of the time.</>}
-      myths={[{ myth: "Our trial did not find H, so H is false.", truth: `Even in a world where H is true, a trial of 83 patients misses it ${(100 - power83).toFixed(0)}% of the time. Not finding it says little.` }]}
+      lead={<>The true size of the sildenafil × bosentan effect is unknown (its CI goes from 0.90 to 6.72). So we do not test one size: we test a <b>grid</b> of effect sizes and trial sizes, 1,000 virtual trials per cell. Each cell is the <Term k="power">power</Term>: how often the trial finds H. Click a cell, then press “Run trials” to check it yourself.</>}
+      answer={<>Rarely. With 83 patients, power is {cell(83, 1.5).toFixed(0)}% if the true interaction is 1.5, {cell(83, 2.0).toFixed(0)}% if 2.0 and {p83.toFixed(0)}% even if it is the 2.45 we saw. 80% power needs about <b>170</b> patients (2.45), <b>280</b> (2.0) or <b>more than 600</b> (1.5).</>}
+      myths={[{ myth: "Our trial did not find H, so H is false.", truth: `Even in a world where H is true with the size we saw, a trial of 83 patients misses it ${(100 - p83).toFixed(0)}% of the time. Not finding it says little.` }]}
     >
       <div className="grid2">
-        <div>
-          <div className="viz">
+        <div style={{ display: "grid", gap: 12 }}>
+          <div className="card">
             <div className="row" style={{ justifyContent: "space-between" }}>
-              <div>
-                <div className="kicker">{replayKey ? `Replaying the notebook: ${replayKey.replace(" | ", ", ")} patients` : `Live in your browser: ${settings.hOn ? "H true" : "H false"}, ${settings.n} patients`}</div>
-                <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-.03em", color: hTrue ? COLORS.heal : COLORS.reject }}>
-                  {share.toFixed(1)}% <span style={{ fontSize: 14, color: "#5b6478", fontWeight: 500 }}>of {ps.length} trials found p &lt; 0.05 → {hTrue ? "power" : "false alarms"}</span>
+              <h3>Power table (% of virtual trials with p &lt; 0.05)</h3>
+              <span className="note">green = 80% or more</span>
+            </div>
+            <PowerTable pick={pick} picked={picked} />
+            <div className="stats mt">
+              {[["2.45", "if the true effect is 2.45 (what we saw)"], ["2.0", "if it is 2.0 (a safer guess)"], ["3.0", "if it is 3.0"], ["1.5", "if it is only 1.5"]].map(([h, lab]) => (
+                <div key={h} className="stat" style={{ borderTopColor: COLORS.heal }}>
+                  <div className="stat__v" style={{ color: COLORS.heal }}>{G.n80[h] ? `≈ ${G.n80[h]}` : "> 600"}</div>
+                  <div className="stat__l">patients for 80% power {lab}</div>
                 </div>
-              </div>
+              ))}
+            </div>
+            <p className="note mt">The first column (H false) is the false-alarm rate: {cell(83, 1).toFixed(1)}% at 83 patients, falling to about 5% from 300 patients (chapter 10). Each cell has a simulation error of at most 1.6 points.</p>
+          </div>
+          <div className="viz">
+            <div className="kicker">{replayKey ? `Replaying the notebook: ${replayKey.replace(" | ", ", ")} patients (interaction 2.45 when H is true)` : `Live in your browser: ${settings.hOn ? "H true" : "H false"}, ${settings.n} patients`}</div>
+            <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: "-.03em", color: hTrue ? COLORS.heal : COLORS.reject }}>
+              {share.toFixed(1)}% <span style={{ fontSize: 14, color: "#5b6478", fontWeight: 500 }}>of {ps.length} trials found p &lt; 0.05 → {hTrue ? "power" : "false alarms"}</span>
             </div>
             <Rain ps={ps} falling={falling} />
-          </div>
-          <div className="card mt">
-            <div className="row" style={{ justifyContent: "space-between" }}>
-              <h3>Power curve from the notebook (300 trials per point)</h3>
-              <span className="note"><span className="dot" style={{ border: `2px solid ${COLORS.gold}` }} />your live runs (H true)</span>
-            </div>
-            <PowerCurve live={live} />
           </div>
         </div>
 
         <div className="explain">
           <div className="card">
             <h3>Run it live</h3>
+            {picked && <p className="note">Loaded from the table: {picked.n} patients, true interaction {picked.hr === 1 ? "1 (H false)" : picked.hr}. The table says {cell(picked.n, picked.hr).toFixed(1)}%.</p>}
             <div className="switch mb">
               <button className={!settings.hOn ? "is-on" : ""} onClick={() => setSettings({ ...settings, hOn: false })}>H false</button>
               <button className={settings.hOn ? "is-on" : ""} onClick={() => setSettings({ ...settings, hOn: true })}>H true</button>
@@ -171,10 +191,11 @@ export default function ManyTrials({ settings, setSettings }) {
               <button className="btn btn--primary" onClick={runLive} disabled={running}>{running ? "Running…" : "▶ Run trials"}</button>
               {running && <button className="btn btn--small" onClick={() => (stop.current = true)}>Stop</button>}
             </div>
-            <h3 className="mt">Or replay the notebook</h3>
+            <p className="note mt">With 200 trials the live % wobbles by about ±6 points (simulation error), so expect it near the table, not equal.</p>
+            <h3 className="mt">Or replay the notebook's trials</h3>
             <div className="chips">
               {Object.keys(sim.trials).map((k) => (
-                <button key={k} className={`chip${replayKey === k ? " is-on" : ""}`} style={{ "--chip": k.startsWith("H true") ? COLORS.heal : COLORS.reject }} onClick={() => replay(k)}>{k.replace(" | ", ", ")} patients</button>
+                <button key={k} className={`chip${replayKey === k ? " is-on" : ""}`} style={{ "--chip": k.startsWith("H true") ? COLORS.heal : COLORS.reject }} onClick={() => replay(k)}>{k.replace(" | ", ", ")} patients ({sim.trials[k].p.length})</button>
               ))}
             </div>
           </div>
@@ -182,30 +203,37 @@ export default function ManyTrials({ settings, setSettings }) {
             tabs={{
               "Read it": (
                 <ul>
-                  <li><b>H false, 83 patients</b>: a fair test finds "p &lt; 0.05" about <b>5%</b> of the time. The notebook found <b>{fa.toFixed(1)}%</b>.</li>
-                  <li><b>H true, 83 patients</b>: power is the share of red. Below 80% means the trial often <b>misses</b> a real effect.</li>
-                  <li>When H is false, the p-values spread <b>evenly</b> from 0 to 1. When H is true, they <b>pile up near 0</b>.</li>
+                  <li><b>H false</b>: a fair test finds “p &lt; 0.05” about <b>5%</b> of the time. The p-values spread <b>evenly</b> from 0 to 1.</li>
+                  <li><b>H true</b>: the p-values <b>pile up near 0</b>. Power = the share of red. Below 80% the trial often <b>misses</b> a real effect.</li>
+                  <li>Read a row to see what a given trial can find; read a column to see how many patients a given effect needs.</li>
                 </ul>
               ),
-              "Why above 5%?": (
+              "Which effect to plan for?": (
                 <>
-                  <p>The robust (clustered) standard error is a <b>large-sample</b> method. With only 83 patients and 28 B users it is a bit <b>too small</b>, so z is a bit too big and false alarms go above 5%.</p>
-                  <p>So even a "significant" interaction in a trial this small would be hard to trust.</p>
-                </>
-              ),
-              "Optimistic?": (
-                <>
-                  <p>The power curve assumes the true A × B is the one we saw (2.45). A first estimate from a small trial is often <b>too big</b>, and its CI goes down to 0.90.</p>
-                  <p>Try it: in chapter 7 set <b>A × B inside the generator</b> to about 2 (Cox then sees about 1.6) and run trials here with 200 patients. Power drops a lot.</p>
+                  <p>Planning with 2.45 (the value we saw) is <b>optimistic</b>: an estimate from a small trial that is “nearly significant” is usually too big (chapter 14, the <Term k="winner">winner's curse</Term>).</p>
+                  <p>A safer planning value is 1.5 to 2.0, which means <b>about 300 patients</b> or more.</p>
                 </>
               ),
               Analogy: (
-                <p>A smoke alarm. If there is no fire, it should beep rarely (false alarm). If there is a fire, it should beep almost always (power). A good alarm needs both, and the alarm is bigger (more patients) when the fire is small.</p>
+                <p>A smoke alarm. If there is no fire, it should beep rarely (false alarm). If there is a fire, it should beep almost always (power). A small fire (small effect) needs a more sensitive alarm (more patients).</p>
               ),
             }}
           />
+          <Extra
+            title="the power of an interaction, by hand"
+            flow={`input : SE of the log interaction at 83 patients = 0.51  (from chapter 6)
+        true HR 2.0  ->  ln 2.0 = 0.69
+calc  : power at 83 = Phi(0.69 / 0.51 - 1.96) = Phi(-0.60) = 27 %
+        80% needs ln HR / SE >= 1.96 + 0.84 = 2.80  ->  SE <= 0.69 / 2.80 = 0.25
+        SE falls like 1/sqrt(n):  n = 83 x (0.51 / 0.25)² = 83 x 4.2 = 350
+output: about 350 patients by hand; the simulation says about 280
+        (its trials have a slightly smaller SE, and the test is a bit optimistic)`}
+          >
+            <p>An interaction is a <b>difference of two effects</b>, so its variance is the <b>sum</b> of two variances. That is why it needs so many patients.</p>
+          </Extra>
         </div>
       </div>
+      <Source nb="14" />
     </Chapter>
   );
 }

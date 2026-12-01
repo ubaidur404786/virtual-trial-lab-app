@@ -6,29 +6,46 @@ import Censoring from "./chapters/Censoring.jsx";
 import KaplanMeier from "./chapters/KaplanMeier.jsx";
 import Testing from "./chapters/Testing.jsx";
 import Interaction from "./chapters/Interaction.jsx";
+import PaperMatch from "./chapters/PaperMatch.jsx";
+import PaperLimits from "./chapters/PaperLimits.jsx";
 import Generator, { defaultSettings } from "./chapters/Generator.jsx";
-import ManyTrials from "./chapters/ManyTrials.jsx";
 import Checks from "./chapters/Checks.jsx";
+import ManyTrials from "./chapters/ManyTrials.jsx";
+import FourCells from "./chapters/FourCells.jsx";
+import Confounding from "./chapters/Confounding.jsx";
+import WinnersCurse from "./chapters/WinnersCurse.jsx";
+import Designs from "./chapters/Designs.jsx";
+import Robustness from "./chapters/Robustness.jsx";
 import Circularity from "./chapters/Circularity.jsx";
 import Summary from "./chapters/Summary.jsx";
 import { StoryContext } from "./components/ui.jsx";
 import { interaction, primary, sim } from "./data.js";
 
-const power83 = sim.power.find((d) => d.scenario === "H true" && d.patients === 83)["% of trials with p < 0.05"];
+const G = sim.power_grid;
+const power83 = G.table[0][G.hr.indexOf(2.45)];
 
-// q = the chapter as a question (left list), short = what goes into the case file once revealed
+// One chapter = one question, in the order of the notebook.
+// q = the question shown in the left list, short = what goes into "What we know so far" once revealed,
+// item = the email request it answers (shown as a small tag), secs = time per chapter in the guided tour.
 const CHAPTERS = [
-  { part: "The trial", q: "What does the trial want to know?", C: Intro, secs: 10, short: "Two questions: is A faster than Placebo, and is A better with B?" },
+  { part: "The trial", q: "What does the trial want to know?", C: Intro, secs: 12, item: "A1", short: "Sildenafil (A) vs placebo; H: does sildenafil work better with bosentan (B)?" },
   { q: "How are the 3 files linked?", C: DataMap, secs: 10, short: "By patient_id: 1 patient, 1 to 8 ulcers, 4 visits. Ulcers of one patient are linked." },
   { q: "Why not just count healed ulcers?", C: Censoring, secs: 12, short: "55 ulcers are censored. We must not count them as failures." },
-  { q: "Does A look faster?", C: KaplanMeier, secs: 11, short: `A looks a bit faster (HR ${primary.hr.toFixed(2)}), but p = ${primary.p.toFixed(2)}.` },
+  { q: "Does sildenafil look faster?", C: KaplanMeier, secs: 11, short: `A bit faster (HR ${primary.hr.toFixed(2)}), but p = ${primary.p.toFixed(2)}. Paper: 1.33, p = 0.18.` },
   { part: "The tests", q: "Real effect or luck?", C: Testing, secs: 13, short: "All 4 tests: cannot reject H0. Not enough evidence." },
-  { q: "Does A work better with B?", C: Interaction, secs: 12, short: `A hint (ratio ${interaction.AxB.hr.toFixed(2)}), but p = ${interaction.AxB.p.toFixed(2)}: not proven.` },
-  { part: "The simulator", q: "Can we make realistic virtual trials?", C: Generator, secs: 13, short: "Yes: a simple generator copies the 83 patients and can switch H on or off." },
-  { q: "Could 83 patients find H at all?", C: ManyTrials, secs: 14, short: `Only ${power83.toFixed(0)}% of the time, even if H is true.` },
-  { q: "Can we trust the simulator?", C: Checks, secs: 11, short: `Realism passes. The test gives ${sim.checks.false_alarm.toFixed(0)}% false alarms instead of 5%.` },
+  { q: "Better with bosentan?", C: Interaction, secs: 12, short: `A hint (interaction ${interaction.AxB.hr.toFixed(2)}), but p = ${interaction.AxB.p.toFixed(2)}: not proven.` },
+  { part: "The paper", q: "Do we match the real trial?", C: PaperMatch, secs: 14, item: "A2", short: "Counts copied exactly; HRs differ by chance; severity link lost. Methods only, no clinical use." },
+  { q: "What does the paper admit?", C: PaperLimits, secs: 13, item: "A3", short: "High placebo healing, coarse visits, 83 of 120 patients, one-sided sample size (70% real power)." },
+  { part: "The simulator", q: "Can we make virtual trials?", C: Generator, secs: 13, short: "Yes: a small generator copies the 83 patients and can switch H on or off." },
+  { q: "Can we trust it, and the test?", C: Checks, secs: 13, item: "B4 B6", short: `8% false alarms is real (${sim.checks.S3["rate %"].toFixed(2)}%, 2,000 trials). S1, S2, S4 pass.` },
+  { q: "Could 83 patients find H?", C: ManyTrials, secs: 14, item: "B5", short: `Only ${power83.toFixed(0)}% power even at 2.45; 80% needs ~170-600+ patients.` },
+  { part: "Exploring H", q: "H in % healed: what power?", C: FourCells, secs: 13, item: "C7", short: "The paper's own subgroup gives 20% power at 83 patients." },
+  { q: "Can sicker patients fake H?", C: Confounding, secs: 13, item: "C8", short: "Yes, if sildenafil works better in severe patients (14-27%). Adjusting for severity fixes it." },
+  { q: "Is 2.45 too good to be true?", C: WinnersCurse, secs: 13, item: "C9", short: "Probably: trials like ours show ~2.2 even if the truth is 1.5." },
+  { q: "Which new trial is best?", C: Designs, secs: 13, item: "C10", short: "Enrich to 50% bosentan users: ~250 patients. Count endpoint: ~465." },
+  { q: "Robust to another simulator?", C: Robustness, secs: 12, item: "C11", short: "Direction holds; sample size grows if ulcers of a patient are more alike." },
   { q: "Why not add virtual patients?", C: Circularity, secs: 11, short: "Copies of our own result: p shrinks, evidence does not grow." },
-  { part: "The answer", q: "So what is the answer?", C: Summary, secs: 14, short: "Not enough evidence yet: the trial is too small. Next trial: 200+ patients." },
+  { part: "The answer", q: "So what is the answer?", C: Summary, secs: 14, short: "Not enough evidence. A trial for H needs ~250-300 patients, half on bosentan." },
 ];
 
 const fromHash = () => {
@@ -67,7 +84,7 @@ export default function App() {
       if (e.key === "ArrowRight") go(i + 1);
       if (e.key === "ArrowLeft") go(i - 1);
     };
-    const onHash = () => setI(fromHash());
+    const onHash = () => { setI(fromHash()); window.scrollTo({ top: 0, behavior: "smooth" }); };
     window.addEventListener("keydown", onKey);
     window.addEventListener("hashchange", onHash);
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("hashchange", onHash); };
@@ -104,7 +121,7 @@ export default function App() {
             <div className="brand__mark"><Mark /></div>
             <div>
               <div className="brand__name">Virtual Trial Lab</div>
-              <div className="brand__sub">The DU trial, explained by playing</div>
+              <div className="brand__sub">The SEDUCE trial (sildenafil, bosentan), explained by playing</div>
             </div>
           </div>
 
@@ -120,7 +137,7 @@ export default function App() {
                     title={c.q}
                   >
                     <span className="steps__dot">{known[k + 1] && k !== i ? "✓" : k + 1}</span>
-                    <span>{c.q}</span>
+                    <span>{c.q}{c.item && <span className="steps__item-tag">{c.item}</span>}</span>
                   </button>
                 </li>
               ))}
@@ -168,7 +185,7 @@ export default function App() {
             )}
           </div>
           <p className="honesty">
-            Made by Ubaid for the DU trial assessment. Synthetic trial data. Same methods and numbers as the notebook <code>Ubaid_DU_trail_analysis.ipynb</code>. The virtual trials answer design questions; they are not proof of H.
+            Made by Ubaid for the DU trial assessment, version 1. Synthetic copy of the SEDUCE trial (Hachulla et al., Ann Rheum Dis 2015; paper images CC BY-NC 4.0). Same methods and numbers as the notebook <code>prepare_notebook/version1_DU_trial_analysis.ipynb</code>. In the data files, A = sildenafil and B = bosentan. The virtual trials answer design questions; they are not proof of H.
           </p>
         </main>
       </div>

@@ -1,48 +1,90 @@
-import React from "react";
+// Chapter 18: the answer to the whole problem, every email item in one table, and how to say it to a clinician.
+import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Chapter } from "../components/ui.jsx";
-import { COLORS, interaction, primary, sim } from "../data.js";
+import { Chapter, Drug, Source } from "../components/ui.jsx";
+import { interaction, primary, sim } from "../data.js";
+
+const G = sim.power_grid;
+const cell = (n, hr) => G.table[G.patients.indexOf(n)][G.hr.indexOf(hr)];
 
 export default function Summary() {
-  const pw = (n) => sim.power.find((d) => d.scenario === "H true" && d.patients === n)?.["% of trials with p < 0.05"];
-  const need = sim.power.find((d) => d.scenario === "H true" && d["% of trials with p < 0.05"] >= 80)?.patients;
+  const [view, setView] = useState("answer");
   const rows = [
-    ["Do ulcers heal faster with A? (primary)", "Cox, clustered by patient", `HR = ${primary.hr.toFixed(2)} (${primary.lo.toFixed(2)}–${primary.hi.toFixed(2)}), p = ${primary.p.toFixed(2)}`, "cannot reject H0"],
-    ["All ulcers healed at week 12", "two-proportion z-test", "70% vs 61%, p = 0.38", "cannot reject H0"],
-    ["Pain change", "Welch t-test", "−25.8 vs −9.5, p = 0.051", "cannot reject H0 (borderline)"],
-    ["H: A works better with B", "Cox with A × B", `ratio = ${interaction.AxB.hr.toFixed(2)} (${interaction.AxB.lo.toFixed(2)}–${interaction.AxB.hi.toFixed(2)}), p = ${interaction.AxB.p.toFixed(2)}`, "cannot reject H0 (hint only)"],
-    ["Part 3: is the test fair?", "300 virtual trials, H false", `false alarms ${sim.checks.false_alarm.toFixed(1)}%`, sim.checks.S3_pass ? "fair (S3 pass)" : "too many false alarms (S3 fail)"],
-    ["Part 3: could 83 patients find H?", "300 virtual trials, H true", `power ${pw(83)?.toFixed(0)}% at 83 patients`, need ? `80% reached by ${need} patients (optimistic)` : "more than 800 patients"],
+    ["Main question", "Do ulcers heal faster with sildenafil?", `HR ${primary.hr.toFixed(2)} (${primary.lo.toFixed(2)}-${primary.hi.toFixed(2)}), p = ${primary.p.toFixed(2)}; paper 1.33, p = 0.18`, "warn", "not enough evidence", 4],
+    ["Hypothesis H", "Does sildenafil work better with bosentan?", `interaction ${interaction.AxB.hr.toFixed(2)} (${interaction.AxB.lo.toFixed(2)}-${interaction.AxB.hi.toFixed(2)}), p = ${interaction.AxB.p.toFixed(2)}`, "warn", "a hint only", 6],
+    ["A1", "What are A and B?", "A = sildenafil 20 mg 3 times a day; B = bosentan already taken (not randomised). All counts match the paper", "pass", "decoded", 1],
+    ["A2", "Our results vs the paper", "design, counts, healing % copied; HRs differ by chance; severity link lost (adjusted p 0.06 vs 0.41)", "warn", "methods only, no clinical use", 7],
+    ["A3", "The paper's limitations", "high placebo healing, coarse visits, 83 of 120 patients, sample size planned one-sided (two-sided power about 70%)", "warn", "trial too small", 8],
+    ["B4", "Is 8% false alarms real?", `${sim.checks.S3["rate %"].toFixed(2)}% with 2,000 trials (CI ${sim.checks.S3["CI low %"].toFixed(1)}-${sim.checks.S3["CI high %"].toFixed(1)}%)`, "fail", "real: test too optimistic", 10],
+    ["B5", "Power table", `83 patients: ${cell(83, 1.5).toFixed(0)}-${cell(83, 2.45).toFixed(0)}% power; 80% needs about 170 / 280 / 600+ patients (HR 2.45 / 2.0 / 1.5)`, "fail", "SEDUCE underpowered", 11],
+    ["B6", "S4 fixed", "checks “no healing after the last visit” ulcer by ulcer; catches a broken generator (213 ulcers)", "pass", "pass, and can fail", 10],
+    ["C7", "Four-cell scenarios", "the paper's own subgroup: 20% power at 83 patients; high placebo healing does not by itself lower power", "fail", "low power", 12],
+    ["C8", "Confounding by severity", "fake interaction in 14% (83 patients) and 27% (300) if sildenafil works better in severe patients; gone after adjusting", "warn", "adjust for severity", 13],
+    ["C9", "Winner's curse", "with a truth of 1.5, trials like ours show about 2.2; significant ones about 2.8", "warn", "2.45 probably too big", 14],
+    ["C10", "Best design", "enrich to 50% bosentan users: about 250 patients; SEDUCE-like 275; count endpoint 465", "pass", "enrichment", 15],
+    ["C11", "Robustness", "direction holds in all 7 worlds; sample size grows a lot with stronger clustering", "warn", "measure clustering first", 16],
   ];
+
   return (
     <Chapter
-      n={11}
+      n={18}
       kicker="the answer"
-      title="So, does A work better with B?"
-      lead={<>All results point the same way: A <b>may</b> help, more with B. None is significant. The simulator explains why: the trial is too small to know.</>}
-      answer="Not enough evidence yet. Not significant means not enough evidence, not “no effect”. The next trial needs at least about 200 patients, more if the true effect is smaller, and should randomise A within B users."
+      title="So, does sildenafil work better with bosentan?"
+      lead={<>We cannot tell from this trial, and now we know <b>why</b> and <b>what would answer it</b>. Every request of the review is in the table below; click a row to jump to its chapter.</>}
+      answer={<>Not enough evidence. The SEDUCE data cannot say whether H is true: the estimate is very uncertain, the test is a bit too optimistic, the trial had only 20-54% power, and part of the signal may be a severity effect in disguise. A new trial built for H needs about <b>250-300 patients, half of them on bosentan</b>, stratified by severity.</>}
     >
-      <div className="card scroll">
-        <table className="t">
-          <thead><tr><th>Question</th><th>Method</th><th>Result</th><th>Decision</th></tr></thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <motion.tr key={i} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.1 }}>
-                <td><b>{r[0]}</b></td><td>{r[1]}</td><td style={{ fontVariantNumeric: "tabular-nums" }}>{r[2]}</td>
-                <td><span className={`badge ${r[3].startsWith("cannot") ? "badge--warn" : r[3].includes("fail") || r[3].includes("too many") ? "badge--fail" : "badge--pass"}`}>{r[3]}</span></td>
-              </motion.tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="switch mb" style={{ maxWidth: 560 }}>
+        {[["answer", "The answer in 4 points"], ["table", "Every request"], ["clinician", "Said to a clinician"]].map(([k, l]) => (
+          <button key={k} className={view === k ? "is-on" : ""} onClick={() => setView(k)}>{l}</button>
+        ))}
       </div>
+
+      {view === "answer" && (
+        <div className="grid2" style={{ gridTemplateColumns: "1fr 1fr" }}>
+          {[
+            ["1. The data cannot tell", "rgba(28,126,214,.4)", <>Interaction {interaction.AxB.hr.toFixed(2)} with a CI from {interaction.AxB.lo.toFixed(2)} to {interaction.AxB.hi.toFixed(2)}. The test gives about 8% false alarms instead of 5%, and the trial had only 20-54% power to find H.</>],
+            ["2. The signal is probably weaker than it looks", "rgba(245,159,0,.5)", <>A small trial can only look “nearly significant” with a big estimate (winner's curse), and part of it may be severity in disguise: the paper's own adjusted p is 0.41.</>],
+            ["3. H is still worth testing", "rgba(112,72,232,.4)", <><Drug k="B" /> and <Drug k="A" /> act on two different vessel-narrowing pathways, so a synergy is plausible. But only a trial designed for it can answer.</>],
+            ["4. The trial that would answer it", "rgba(47,158,68,.45)", <>About 250-300 patients, half on bosentan, sildenafil randomised inside bosentan and severity groups, time to healing of each ulcer, an interaction test written in advance, adjusted for severity, with a corrected SE or a permutation test.</>],
+          ].map(([h, c, t], i) => (
+            <motion.div key={h} className="card" style={{ borderColor: c, borderWidth: 2 }} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}>
+              <h3>{h}</h3><p>{t}</p>
+            </motion.div>
+          ))}
+        </div>
+      )}
+
+      {view === "table" && (
+        <div className="card scroll">
+          <table className="t">
+            <thead><tr><th>Item</th><th>Question</th><th>Result</th><th>Verdict</th></tr></thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <motion.tr key={r[0]} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.05 + i * 0.04 }}
+                  style={{ cursor: "pointer" }} onClick={() => { window.location.hash = `#${r[5]}`; }} title={`Go to chapter ${r[5]}`}>
+                  <td><b>{r[0]}</b></td><td>{r[1]} <span className="note">→ ch. {r[5]}</span></td><td style={{ fontVariantNumeric: "tabular-nums" }}>{r[2]}</td>
+                  <td><span className={`badge badge--${r[3]}`}>{r[4]}</span></td>
+                </motion.tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {view === "clinician" && (
+        <div className="card" style={{ maxWidth: 780 }}>
+          <p style={{ fontSize: 17, lineHeight: 1.6 }}>
+            “In SEDUCE, about 66% of finger ulcers healed by week 12 on placebo and 78% on sildenafil, a difference that could be chance. In patients already on bosentan, sildenafil looked better, but that group had only 28 patients, they were sicker, and after adjusting for how severe their disease was the difference disappeared. With so few patients a difference this large easily appears by chance. To know whether bosentan really boosts sildenafil, we would need a new trial of about 250-300 patients, half of them on bosentan.”
+          </p>
+        </div>
+      )}
+
       <div className="grid3 mt">
-        <div className="card" style={{ borderColor: "rgba(12,133,153,.4)" }}><h3>What we know</h3><p>A <b>may</b> help, more with B. The data give a <b>hint</b>, not proof.</p></div>
-        <div className="card" style={{ borderColor: "rgba(112,72,232,.4)" }}><h3>Why we cannot be sure</h3><p>Only 83 patients and 28 on B. B was not randomised. The trial was not designed to test H.</p></div>
-        <div className="card" style={{ borderColor: "rgba(47,158,68,.4)" }}><h3>What to do next</h3><p>A new trial with <b>at least about 200 patients</b> (more if the true effect is smaller than 2.45) that <b>randomises A within B users</b>. Use the simulator to plan it.</p></div>
+        <div className="card"><h3>What the simulator was for</h3><p>Design and method questions: is the test fair, what is the power, can bias fake H, which design. Never to “prove” H (chapter 17).</p></div>
+        <div className="card"><h3>Limits of this work</h3><p>Everything in the simulator depends on its assumptions (frailty, proportional hazards, new ulcers not affected by the drugs). It was calibrated on synthetic data, so its numbers illustrate the method, not a real protocol.</p></div>
+        <div className="card"><h3>Not done yet</h3><p>The fixes for the optimistic test (tie-aware SE, small-sample correction, permutation test) are diagnosed but not yet implemented and re-validated.</p></div>
       </div>
-      <p className="note mt" style={{ color: "#5b6478" }}>
-        Every number on this page comes from the 3 data files and from Part 3 of the notebook. The browser re-computes Part 2 with the same Cox model (Efron ties, robust SE clustered by patient) and gives the same numbers as lifelines.
-      </p>
+      <Source nb="22 and 23" />
     </Chapter>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Chapter, Explain, fmtP } from "../components/ui.jsx";
+import { Chapter, Explain, Source, fmtP } from "../components/ui.jsx";
 import { COLORS, sim } from "../data.js";
 
 export default function Circularity() {
@@ -26,12 +26,12 @@ export default function Circularity() {
 
   return (
     <Chapter
-      n={10}
-      kicker="the simulator"
+      n={17}
+      kicker="a warning"
       title="Why not add virtual patients to the real ones?"
-      lead={<>It is tempting: add 400 virtual patients to the 83 real ones and test H again. The p-value becomes tiny. But the virtual patients were built <b>from</b> the effect we saw in the same 83 patients.</>}
+      lead={<>It is tempting: add 400 virtual patients to the 83 real ones and test H (sildenafil works better with bosentan) again. The p-value becomes tiny. But the virtual patients were built <b>from</b> the effect we saw in the same 83 patients.</>}
       answer="Because they are copies of our own result. The p-value shrinks, but the evidence does not grow. The simulator is for planning trials, not for proving H."
-      myths={[{ myth: "p = 0.0001 with 483 patients proves H.", truth: "400 of them were generated from the 83 real ones. It is the same witness asked 400 times." }]}
+      myths={[{ myth: "A tiny p with 483 patients proves H.", truth: "400 of them were generated from the 83 real ones. It is the same witness asked 400 times." }]}
     >
       <div className="grid2">
         <div className="viz">
@@ -69,14 +69,14 @@ export default function Circularity() {
           </div>
           <div className="card" style={{ borderColor: "rgba(232,89,12,.45)" }}>
             <h3>The p-value fell. The evidence did not grow.</h3>
-            <p>Notebook result: real 83 + 400 virtual → HR = <b>{sim.circularity.hr_mix.toFixed(2)}</b>, p = <b>{fmtP(p1)}</b>. This looks "very significant", but it only repeats our own assumption back to us.</p>
+            <p>Notebook result: real 83 alone → interaction {sim.circularity.hr_real.toFixed(2)}, p = {p0.toFixed(2)}. Real 83 + 400 virtual → <b>{sim.circularity.hr_mix.toFixed(2)}</b>, p = <b>{fmtP(p1)}</b>. This looks "very significant", but it only repeats our own assumption back to us.</p>
           </div>
           <Explain
             tabs={{
               Analogy: <p>One witness tells the police a story. Then the police record the <b>same witness 400 times</b> and say "401 witnesses agree!". The story is not more true. It is the same story.</p>,
               "So what is the simulator for?": (
                 <ul>
-                  <li><b>Design questions</b>: is the test fair? What is the power? How many patients do we need?</li>
+                  <li><b>Design questions</b>: is the test fair (chapter 10)? What is the power (11, 12)? Can bias fake H (13)? Is our estimate inflated (14)? Which design (15)? Are the answers robust (16)?</li>
                   <li><b>Not</b> to decide if H is true. Only new real patients can do that.</li>
                 </ul>
               ),
@@ -85,6 +85,7 @@ export default function Circularity() {
           <p className="note">The falling number during the animation is only an illustration between the two real results (83 alone and 83 + 400) from the notebook.</p>
         </div>
       </div>
+      <Source nb="21" />
     </Chapter>
   );
 }

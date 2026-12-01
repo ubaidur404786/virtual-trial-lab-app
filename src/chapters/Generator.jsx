@@ -1,24 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BellCurve } from "../components/BellCurve.jsx";
-import { Chapter, Code, Explain, Slider, Verdict, fmtP, Term } from "../components/ui.jsx";
+import { Chapter, Code, Drug, Explain, Slider, Source, Verdict, fmtP, Term } from "../components/ui.jsx";
 import { COLORS, genBase, sim } from "../data.js";
 import { interactionTest, makeRng, makeVirtualTrial } from "../lib/stats.js";
 
 const STEPS = [
-  ["Group", "coin toss A / Placebo"],
-  ["Therapy B", `yes with p = ${(genBase.pB * 100).toFixed(0)}%`],
+  ["Group", "coin toss sildenafil / placebo"],
+  ["Bosentan", `yes for ${(genBase.pB * 100).toFixed(0)}% of patients`],
   ["Ulcers", "copied from real patients"],
   ["Last visit", "copied dropouts"],
   ["Strength", "frailty: one per patient"],
-  ["Heal time", "random, with HRs"],
+  ["Heal time", "random, with the drug effects"],
   ["What we see", "only weeks 4, 8, 12"],
 ];
 // line numbers of the Python generator (shown on the right) for each step
 const CODE_LINES = [[2], [3], [4, 5], [6], [7, 8, 9, 10], [12, 13, 14], [16, 17, 18, 19]];
+// a short version of make_trial (notebook Section 12.3), the same model the browser runs. A = sildenafil, B = bosentan
 const PY = `def make_virtual_trial(n_patients, speed, frailty, hr_A, hr_B, hr_AxB, rng):
-    A = rng.permutation(np.arange(n_patients) % 2)                 # 1. coin toss, 1:1
-    B = rng.binomial(1, p_B, n_patients)                           # 2. therapy B
+    A = rng.permutation(np.arange(n_patients) % 2)                 # 1. coin toss: 1 = sildenafil
+    B = rng.binomial(1, p_B, n_patients)                           # 2. 1 = takes bosentan
     n_ulc = np.where(B == 1, rng.choice(counts_B1, n_patients),    # 3. ulcers per patient
                              rng.choice(counts_B0, n_patients))
     last = rng.choice(last_weeks, n_patients)                      # 4. last visit
@@ -75,10 +76,10 @@ function Patients({ trial, step }) {
 
 function Buckets({ trial }) {
   const groups = [
-    { label: "Placebo, no B", f: (r) => !r.A && !r.B, c: COLORS.P },
-    { label: "A, no B", f: (r) => r.A && !r.B, c: COLORS.A },
-    { label: "Placebo + B", f: (r) => !r.A && r.B, c: COLORS.P },
-    { label: "A + B", f: (r) => r.A && r.B, c: COLORS.A },
+    { label: "placebo, no bosentan", f: (r) => !r.A && !r.B, c: COLORS.P },
+    { label: "sildenafil, no bosentan", f: (r) => r.A && !r.B, c: COLORS.A },
+    { label: "placebo + bosentan", f: (r) => !r.A && r.B, c: COLORS.P },
+    { label: "sildenafil + bosentan", f: (r) => r.A && r.B, c: COLORS.A },
   ];
   const seg = [
     { k: "w4", label: "healed w4", f: (r) => r.e && r.t === 4, c: "#69db7c" },
@@ -92,7 +93,7 @@ function Buckets({ trial }) {
         const rows = trial.rows.filter(g.f);
         let acc = 0;
         return (
-          <div key={g.label} style={{ display: "grid", gridTemplateColumns: "104px 1fr 64px", gap: 8, alignItems: "center", margin: "5px 0" }}>
+          <div key={g.label} style={{ display: "grid", gridTemplateColumns: "160px 1fr 70px", gap: 8, alignItems: "center", margin: "5px 0" }}>
             <span style={{ fontSize: 12.5, color: g.c }}>{g.label}</span>
             <div style={{ position: "relative", height: 16, background: "rgba(23,32,51,.06)", borderRadius: 6, overflow: "hidden" }}>
               {seg.map((s, si) => {
@@ -143,7 +144,7 @@ export default function Generator({ settings, setSettings }) {
   const g = sim.generator;
   return (
     <Chapter
-      n={7}
+      n={9}
       kicker="the simulator"
       title="Can we build realistic virtual trials?"
       lead={<>A pilot trains in a flight simulator. This generator makes <b>virtual patients</b> that behave like the 83 real ones. You decide inside the simulator whether <b>H is true or false</b>, then check if the same Cox test finds it. Watch the 7 steps, then press “New virtual trial”.</>}
@@ -179,19 +180,19 @@ export default function Generator({ settings, setSettings }) {
           <AnimatePresence>
             {result && (
               <motion.div className="card mt" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ borderColor: "rgba(245,159,0,.5)" }}>
-                <h3>The same Cox interaction test as Part 2</h3>
+                <h3>The same Cox interaction test as chapter 6</h3>
                 <div className="stats mb">
-                  <div className="stat"><div className="stat__v" style={{ color: COLORS.gold }}>{result.hr.toFixed(2)}</div><div className="stat__l">ratio of HRs Cox sees</div></div>
+                  <div className="stat"><div className="stat__v" style={{ color: COLORS.gold }}>{result.hr.toFixed(2)}</div><div className="stat__l">interaction HR the test sees</div></div>
                   <div className="stat"><div className="stat__v">{result.fit.AxB.lo.toFixed(2)}–{result.fit.AxB.hi.toFixed(2)}</div><div className="stat__l">95% CI</div></div>
                   <div className="stat"><div className="stat__v" style={{ color: result.p < 0.05 ? COLORS.reject : COLORS.accept }}>{fmtP(result.p)}</div><div className="stat__l">p-value</div></div>
                 </div>
                 <BellCurve z={result.z} height={200} />
                 <Verdict p={result.p} />
                 <p className="note mt">
-                  Truth inside the simulator: <b>{settings.hOn ? `H is TRUE (A × B = ${settings.axb.toFixed(2)})` : "H is FALSE (A × B = 1)"}</b>.{" "}
+                  Truth inside the simulator: <b>{settings.hOn ? `H is TRUE (sildenafil × bosentan = ${settings.axb.toFixed(2)} inside the generator)` : "H is FALSE (sildenafil × bosentan = 1)"}</b>.{" "}
                   {settings.hOn && result.p >= 0.05 && "The test missed a real effect: this is a type II error."}
                   {!settings.hOn && result.p < 0.05 && "The test found an effect that does not exist: a false alarm (type I error)."}
-                  {settings.hOn && result.p < 0.05 && "The test found the real effect this time. Is that luck? Chapter 8 runs it hundreds of times."}
+                  {settings.hOn && result.p < 0.05 && "The test found the real effect this time. Is that luck? Chapter 11 runs it hundreds of times."}
                   {!settings.hOn && result.p >= 0.05 && "Correct: no effect, and the test did not find one."}
                 </p>
               </motion.div>
@@ -203,10 +204,10 @@ export default function Generator({ settings, setSettings }) {
           <div className="card">
             <h3>Your controls</h3>
             <div className="switch mb">
-              <button className={!settings.hOn ? "is-on" : ""} onClick={() => set("hOn")(false)}>H false (A × B = 1)</button>
+              <button className={!settings.hOn ? "is-on" : ""} onClick={() => set("hOn")(false)}>H false (no extra effect)</button>
               <button className={settings.hOn ? "is-on" : ""} onClick={() => set("hOn")(true)}>H true</button>
             </div>
-            {settings.hOn && <Slider label="A × B inside the generator" value={settings.axb} min={1} max={6} step={0.05} onChange={set("axb")} fmt={(v) => v.toFixed(2)} />}
+            {settings.hOn && <Slider label="Sildenafil × bosentan effect inside the generator" value={settings.axb} min={1} max={6} step={0.05} onChange={set("axb")} fmt={(v) => v.toFixed(2)} />}
             <Slider label="Patients in the trial" value={settings.n} min={20} max={800} step={1} onChange={set("n")} />
             <Slider label="Frailty (how linked ulcers of one patient are)" value={settings.frailty} min={0} max={2} step={0.1} onChange={set("frailty")} fmt={(v) => v.toFixed(1)} />
             <Slider label="Healing speed per week" value={settings.speed} min={0.05} max={0.3} step={0.01} onChange={set("speed")} fmt={(v) => v.toFixed(2)} />
@@ -215,19 +216,19 @@ export default function Generator({ settings, setSettings }) {
               <button className="btn btn--small" onClick={() => setNonce(nonce + 1)}>↻ Replay steps</button>
               <button className="btn btn--small" onClick={() => setSettings({ ...defaultSettings })}>Reset to notebook</button>
             </div>
-            <p className="note mt">Notebook values: speed {g.speed.toFixed(2)}, frailty {g.frailty}, calibration factor {g.factor} → generator A × B = {g.gen.AxB.toFixed(2)}, B = {g.gen.B.toFixed(2)}, A = {g.gen.A.toFixed(2)}. Seed {settings.seed}.</p>
+            <p className="note mt">Notebook values: speed {g.speed.toFixed(2)}, frailty {g.frailty}, calibration factor {g.factor.toFixed(2)} → inside the generator: sildenafil × bosentan = {g.gen.AxB.toFixed(2)}, bosentan = {g.gen.B.toFixed(2)}, sildenafil = {g.gen.A.toFixed(2)}. Seed {settings.seed}.</p>
           </div>
           <Explain
             tabs={{
               "This step": (
                 <p>
                   {step < 0 && "Press New virtual trial."}
-                  {step === 0 && <>A <b>coin toss</b> gives half the patients A (coral) and half Placebo (blue), exactly 1:1 like the real randomisation.</>}
-                  {step === 1 && <>About <b>{(genBase.pB * 100).toFixed(0)}%</b> of virtual patients take B (dashed ring), like 28 of the 83 real ones.</>}
-                  {step === 2 && <>Each patient gets a number of ulcers <b>copied from a real patient with the same B status</b> (B users have more ulcers).</>}
+                  {step === 0 && <>A <b>coin toss</b> gives half the patients <Drug k="A" /> (teal) and half <Drug k="P" /> (grey), exactly 1:1 like the real randomisation.</>}
+                  {step === 1 && <>About <b>{(genBase.pB * 100).toFixed(0)}%</b> of virtual patients take <Drug k="B" /> (dashed ring), like 28 of the 83 real ones. Not by coin toss: it is a property of the patient.</>}
+                  {step === 2 && <>Each patient gets a number of ulcers <b>copied from a real patient with the same bosentan status</b> (bosentan users have more ulcers).</>}
                   {step === 3 && <>The last visit is copied from a real patient: some leave at week 4 or 8 (the number on the dot). Their ulcers will be censored.</>}
                   {step === 4 && <>Each patient gets one <b>healing strength</b> (frailty), shared by all their ulcers. Big dot = strong healer: all their ulcers tend to heal together. This builds <b>clustering</b> in on purpose.</>}
-                  {step === 5 && <>Each ulcer gets a true healing time. Its speed = speed × strength × the effects as hazard ratios (A, B and A × B).</>}
+                  {step === 5 && <>Each ulcer gets a true healing time. Its speed = speed × strength × the drug effects as hazard ratios (sildenafil, bosentan, and the extra sildenafil × bosentan effect that H is about).</>}
                   {step >= 6 && <>We only "look" at weeks 4, 8, 12, and never after the last visit. Green = healed, orange = censored. The output has the <b>same columns</b> as the real ulcer table.</>}
                 </p>
               ),
@@ -244,6 +245,7 @@ export default function Generator({ settings, setSettings }) {
           />
         </div>
       </div>
+      <Source nb="12" />
     </Chapter>
   );
 }

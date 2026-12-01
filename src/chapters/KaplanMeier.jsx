@@ -1,23 +1,23 @@
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Chapter, Code, Explain, Term } from "../components/ui.jsx";
+import { Chapter, Code, Drug, Explain, Source, Term } from "../components/ui.jsx";
 import { COLORS, km, primary } from "../data.js";
 
 const SETS = {
-  "A vs Placebo": [
-    { k: "A", label: "A", color: COLORS.A },
-    { k: "P", label: "Placebo", color: COLORS.P },
+  "sildenafil vs placebo": [
+    { k: "A", label: "sildenafil", color: COLORS.A },
+    { k: "P", label: "placebo", color: COLORS.P },
   ],
-  "split by B": [
-    { k: "A0", label: "A, no B", color: COLORS.A, dash: "6 4" },
-    { k: "A1", label: "A + B", color: COLORS.A },
-    { k: "P0", label: "Placebo, no B", color: COLORS.P, dash: "6 4" },
-    { k: "P1", label: "Placebo + B", color: COLORS.P },
+  "split by bosentan": [
+    { k: "A0", label: "sildenafil, no bosentan", color: COLORS.A, dash: "6 4" },
+    { k: "A1", label: "sildenafil + bosentan", color: COLORS.A },
+    { k: "P0", label: "placebo, no bosentan", color: COLORS.P, dash: "6 4" },
+    { k: "P1", label: "placebo + bosentan", color: COLORS.P },
   ],
 };
 
 export default function KaplanMeier() {
-  const [set, setSet] = useState("A vs Placebo");
+  const [set, setSet] = useState("sildenafil vs placebo");
   const [week, setWeek] = useState(12);
   const W = 640, H = 330, l = 54, r = 20, t = 18, b = 40;
   const x = (w) => l + (w / 12) * (W - l - r);
@@ -37,10 +37,10 @@ export default function KaplanMeier() {
     <Chapter
       n={4}
       kicker="the first look"
-      title="Does A look faster on the healing curves?"
+      title="Does sildenafil look faster on the healing curves?"
       lead={<>A <Term k="km">Kaplan-Meier</Term> curve starts at 100% of ulcers open and steps down at each visit. Censored ulcers leave quietly without pulling it down. <b>Lower curve = faster healing.</b> Move the week and compare.</>}
-      answer={<>Yes, a little. At week 12, {(km.A.at(-1).s * 100).toFixed(0)}% of A ulcers are still open against {(km.P.at(-1).s * 100).toFixed(0)}% on Placebo. The <Term k="cox">Cox model</Term> gives <Term k="hr">HR</Term> = {primary.hr.toFixed(2)}, p = {primary.p.toFixed(2)}: not significant.</>}
-      myths={[{ myth: "The curves are apart, so A works.", truth: "Curves from 83 patients always differ a bit by chance. Only a test tells us if the gap is bigger than luck." }]}
+      answer={<>Yes, a little. At week 12, {(km.A.at(-1).s * 100).toFixed(0)}% of sildenafil ulcers are still open against {(km.P.at(-1).s * 100).toFixed(0)}% on placebo. The <Term k="cox">Cox model</Term> gives <Term k="hr">HR</Term> = {primary.hr.toFixed(2)}, p = {primary.p.toFixed(2)}: not significant. The paper found HR 1.33, p = 0.18.</>}
+      myths={[{ myth: "The curves are apart, so sildenafil works.", truth: "Curves from 83 patients always differ a bit by chance. Only a test tells us if the gap is bigger than luck." }]}
     >
       <div className="grid2">
         <div className="viz">
@@ -111,14 +111,15 @@ export default function KaplanMeier() {
               ),
               "Real data": (
                 <>
-                  <p>At week 12, ulcers still open: <b style={{ color: COLORS.A }}>A {(km.A.at(-1).s * 100).toFixed(1)}%</b> vs <b style={{ color: COLORS.P }}>Placebo {(km.P.at(-1).s * 100).toFixed(1)}%</b>. The A curve is lower, so A <b>looks</b> faster.</p>
-                  <p>But a picture is not a test. The <b>Cox model</b> puts a number on it: HR = <b>{primary.hr.toFixed(2)}</b> (95% CI {primary.lo.toFixed(2)} to {primary.hi.toFixed(2)}), p = <b>{primary.p.toFixed(2)}</b>. HR &gt; 1 means faster healing with A.</p>
-                  <p>Switch to <b>split by B</b>: look how the gap between A and Placebo is bigger with B. That is the question of hypothesis H.</p>
+                  <p>At week 12, ulcers still open: <b style={{ color: COLORS.A }}>sildenafil {(km.A.at(-1).s * 100).toFixed(1)}%</b> vs <b style={{ color: COLORS.P }}>placebo {(km.P.at(-1).s * 100).toFixed(1)}%</b>. The <Drug k="A" /> curve is lower, so it <b>looks</b> faster.</p>
+                  <p>The same as the paper's Figure 2: ulcers healed at weeks 4 / 8 / 12 = <b>34 / 65 / 78%</b> with sildenafil and <b>29 / 51 / 66%</b> with placebo.</p>
+                  <p>But a picture is not a test. The <b>Cox model</b> puts a number on it: HR = <b>{primary.hr.toFixed(2)}</b> (95% CI {primary.lo.toFixed(2)} to {primary.hi.toFixed(2)}), p = <b>{primary.p.toFixed(2)}</b>. HR &gt; 1 means faster healing with sildenafil. The paper: 1.33 (0.88 to 2.00), p = 0.18. Same conclusion.</p>
+                  <p>Switch to <b>split by bosentan</b>: the gap between sildenafil and placebo is bigger in bosentan users. That is the question of hypothesis H.</p>
                 </>
               ),
               Code: (
                 <Code hl={[2, 5]}>{`km_A = KaplanMeierFitter()
-km_A.fit(ulc_A["time_weeks"], ulc_A["event_healed"], label="A")
+km_A.fit(ulc_A["time_weeks"], ulc_A["event_healed"], label="sildenafil")   # ulc_A = ulcers with A = 1
 
 cph = CoxPHFitter()
 cph.fit(data, duration_col="time_weeks", event_col="event_healed",
@@ -127,19 +128,20 @@ cph.fit(data, duration_col="time_weeks", event_col="event_healed",
               "Hazard ratio": (
                 <>
                   <p>The <b>hazard</b> is the "chance to heal right now" for an ulcer that is still open.</p>
-                  <p><b>HR = hazard with A / hazard with Placebo.</b> HR = 1: same speed. HR = 1.42: at any moment an open ulcer on A is 42% more likely to heal.</p>
+                  <p><b>HR = hazard with sildenafil / hazard with placebo.</b> HR = 1: same speed. HR = 1.42: at any moment an open ulcer on sildenafil is 42% more likely to heal than one on placebo.</p>
                   <p><b>cluster_col</b>: ulcers of one patient are linked, so the model counts <b>patients</b>, not ulcers, when it measures uncertainty (robust standard errors).</p>
                 </>
               ),
             }}
           />
           <div className="stats">
-            <div className="stat"><div className="stat__v" style={{ color: COLORS.gold }}>{primary.hr.toFixed(2)}</div><div className="stat__l">HR of A (Cox)</div></div>
+            <div className="stat"><div className="stat__v" style={{ color: COLORS.gold }}>{primary.hr.toFixed(2)}</div><div className="stat__l">HR of sildenafil (Cox)</div></div>
             <div className="stat"><div className="stat__v">{primary.lo.toFixed(2)}–{primary.hi.toFixed(2)}</div><div className="stat__l">95% CI (includes 1)</div></div>
             <div className="stat"><div className="stat__v" style={{ color: COLORS.accept }}>{primary.p.toFixed(2)}</div><div className="stat__l">p-value</div></div>
           </div>
         </div>
       </div>
+      <Source nb="7" paper="Figure 2 and “Primary end point”" />
     </Chapter>
   );
 }
