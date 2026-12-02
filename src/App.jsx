@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import Intro from "./chapters/Intro.jsx";
 import DataMap from "./chapters/DataMap.jsx";
 import Censoring from "./chapters/Censoring.jsx";
@@ -18,35 +18,37 @@ import Designs from "./chapters/Designs.jsx";
 import Robustness from "./chapters/Robustness.jsx";
 import Circularity from "./chapters/Circularity.jsx";
 import Summary from "./chapters/Summary.jsx";
-import { StoryContext } from "./components/ui.jsx";
-import { interaction, primary, sim } from "./data.js";
+import OwnData from "./chapters/OwnData.jsx";
+import { ChapterNum, StoryContext } from "./components/ui.jsx";
+import { ChainStrip, DetailPanel, EvidenceBoard, PipelineNav } from "./components/pipeline_ui.jsx";
+import { FLOW, STAGES } from "./pipeline.jsx";
 
-const G = sim.power_grid;
-const power83 = G.table[0][G.hr.indexOf(2.45)];
+const COMP = { Intro, DataMap, Censoring, KaplanMeier, Testing, Interaction, PaperMatch, PaperLimits, Generator, Checks, ManyTrials, FourCells, Confounding, WinnersCurse, Designs, Robustness, Circularity, Summary, OwnData };
 
-// One chapter = one question, in the order of the notebook.
-// q = the question shown in the left list, short = what goes into "What we know so far" once revealed,
-// item = the email request it answers (shown as a small tag), secs = time per chapter in the guided tour.
-const CHAPTERS = [
-  { part: "The trial", q: "What does the trial want to know?", C: Intro, secs: 12, item: "A1", short: "Sildenafil (A) vs placebo; H: does sildenafil work better with bosentan (B)?" },
-  { q: "How are the 3 files linked?", C: DataMap, secs: 10, short: "By patient_id: 1 patient, 1 to 8 ulcers, 4 visits. Ulcers of one patient are linked." },
-  { q: "Why not just count healed ulcers?", C: Censoring, secs: 12, short: "55 ulcers are censored. We must not count them as failures." },
-  { q: "Does sildenafil look faster?", C: KaplanMeier, secs: 11, short: `A bit faster (HR ${primary.hr.toFixed(2)}), but p = ${primary.p.toFixed(2)}. Paper: 1.33, p = 0.18.` },
-  { part: "The tests", q: "Real effect or luck?", C: Testing, secs: 13, short: "All 4 tests: cannot reject H0. Not enough evidence." },
-  { q: "Better with bosentan?", C: Interaction, secs: 12, short: `A hint (interaction ${interaction.AxB.hr.toFixed(2)}), but p = ${interaction.AxB.p.toFixed(2)}: not proven.` },
-  { part: "The paper", q: "Do we match the real trial?", C: PaperMatch, secs: 14, item: "A2", short: "Counts copied exactly; HRs differ by chance; severity link lost. Methods only, no clinical use." },
-  { q: "What does the paper admit?", C: PaperLimits, secs: 13, item: "A3", short: "High placebo healing, coarse visits, 83 of 120 patients, one-sided sample size (70% real power)." },
-  { part: "The simulator", q: "Can we make virtual trials?", C: Generator, secs: 13, short: "Yes: a small generator copies the 83 patients and can switch H on or off." },
-  { q: "Can we trust it, and the test?", C: Checks, secs: 13, item: "B4 B6", short: `8% false alarms is real (${sim.checks.S3["rate %"].toFixed(2)}%, 2,000 trials). S1, S2, S4 pass.` },
-  { q: "Could 83 patients find H?", C: ManyTrials, secs: 14, item: "B5", short: `Only ${power83.toFixed(0)}% power even at 2.45; 80% needs ~170-600+ patients.` },
-  { part: "Exploring H", q: "H in % healed: what power?", C: FourCells, secs: 13, item: "C7", short: "The paper's own subgroup gives 20% power at 83 patients." },
-  { q: "Can sicker patients fake H?", C: Confounding, secs: 13, item: "C8", short: "Yes, if sildenafil works better in severe patients (14-27%). Adjusting for severity fixes it." },
-  { q: "Is 2.45 too good to be true?", C: WinnersCurse, secs: 13, item: "C9", short: "Probably: trials like ours show ~2.2 even if the truth is 1.5." },
-  { q: "Which new trial is best?", C: Designs, secs: 13, item: "C10", short: "Enrich to 50% bosentan users: ~250 patients. Count endpoint: ~465." },
-  { q: "Robust to another simulator?", C: Robustness, secs: 12, item: "C11", short: "Direction holds; sample size grows if ulcers of a patient are more alike." },
-  { q: "Why not add virtual patients?", C: Circularity, secs: 11, short: "Copies of our own result: p shrinks, evidence does not grow." },
-  { part: "The answer", q: "So what is the answer?", C: Summary, secs: 14, short: "Not enough evidence. A trial for H needs ~250-300 patients, half on bosentan." },
-];
+// q = the question shown in the pipeline list, item = the email request it answers, secs = time in the guided tour
+const META = {
+  DataMap: { q: "How are the 3 files linked?", secs: 12 },
+  Censoring: { q: "Why not just count healed ulcers?", secs: 13 },
+  Intro: { q: "What are A and B, and what is H?", secs: 13, item: "A1" },
+  KaplanMeier: { q: "Does sildenafil look faster?", secs: 13 },
+  Testing: { q: "Real effect or luck?", secs: 13 },
+  Interaction: { q: "Better with bosentan?", secs: 14 },
+  PaperMatch: { q: "Do we match the real trial?", secs: 14, item: "A2" },
+  PaperLimits: { q: "What does the paper admit?", secs: 13, item: "A3" },
+  Generator: { q: "Can we make virtual trials?", secs: 13 },
+  Checks: { q: "Can we trust the test?", secs: 14, item: "B4 B6" },
+  ManyTrials: { q: "Could 83 patients find H?", secs: 14, item: "B5" },
+  FourCells: { q: "H in % healed: what power?", secs: 13, item: "C7" },
+  Confounding: { q: "Can sicker patients fake H?", secs: 13, item: "C8" },
+  WinnersCurse: { q: "Is 2.45 too good to be true?", secs: 13, item: "C9" },
+  Designs: { q: "Which new trial is best?", secs: 13, item: "C10" },
+  Robustness: { q: "Robust to another simulator?", secs: 12, item: "C11" },
+  Circularity: { q: "Why not add virtual patients?", secs: 11 },
+  Summary: { q: "So what is the answer?", secs: 14 },
+  OwnData: { q: "Use your own data", secs: 10 },
+};
+
+const CHAPTERS = FLOW.map((f) => ({ ...f, ...META[f.comp], C: COMP[f.comp], answerable: f.comp !== "OwnData" }));
 
 const fromHash = () => {
   const n = parseInt(window.location.hash.replace("#", ""), 10);
@@ -67,6 +69,7 @@ export default function App() {
   const [settings, setSettings] = useState(defaultSettings);
   const [elapsed, setElapsed] = useState(0);
   const [known, setKnown] = useState({});
+  const [detail, setDetail] = useState(null); // null = closed, 0..3 = open at that step
 
   const story = useMemo(() => ({ known, total: CHAPTERS.length, reveal: (n) => setKnown((k) => ({ ...k, [n]: true })) }), [known]);
 
@@ -74,6 +77,7 @@ export default function App() {
     const n = Math.max(0, Math.min(CHAPTERS.length - 1, k));
     setI(n);
     setElapsed(0);
+    setDetail((d) => (d == null ? null : 0));
     history.replaceState(null, "", `#${n + 1}`);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -83,6 +87,7 @@ export default function App() {
       if (["INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
       if (e.key === "ArrowRight") go(i + 1);
       if (e.key === "ArrowLeft") go(i - 1);
+      if (e.key === "Escape") setDetail(null);
     };
     const onHash = () => { setI(fromHash()); window.scrollTo({ top: 0, behavior: "smooth" }); };
     window.addEventListener("keydown", onKey);
@@ -90,14 +95,15 @@ export default function App() {
     return () => { window.removeEventListener("keydown", onKey); window.removeEventListener("hashchange", onHash); };
   });
 
-  // guided tour: play the chapter, reveal its answer near the end, move on
+  // guided tour: walk the pipeline, open the detail panel and move through its 4 steps, reveal the answer, move on
   useEffect(() => {
     if (!tour) return;
     const secs = CHAPTERS[i].secs;
     const id = setInterval(() => {
       setElapsed((e) => {
         const next = e + 0.1;
-        if (next >= secs * 0.7) story.reveal(i + 1);
+        setDetail(Math.min(3, Math.floor((next / secs) * 4)));
+        if (next >= secs * 0.7 && CHAPTERS[i].answerable) story.reveal(i + 1);
         if (next >= secs) {
           if (i < CHAPTERS.length - 1) go(i + 1);
           else setTour(false);
@@ -110,85 +116,70 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tour, i]);
 
-  const { C } = CHAPTERS[i];
-  const knownList = CHAPTERS.map((c, k) => ({ ...c, n: k + 1 })).filter((c) => known[c.n]);
+  const ch = CHAPTERS[i];
+  const { C } = ch;
+  const nextCh = i < CHAPTERS.length - 1 ? { ...CHAPTERS[i + 1], k: i + 1 } : null;
+  const open = detail != null;
 
   return (
-    <StoryContext.Provider value={story}>
-      <div className="app">
-        <aside className="spine">
-          <div className="brand">
-            <div className="brand__mark"><Mark /></div>
-            <div>
-              <div className="brand__name">Virtual Trial Lab</div>
-              <div className="brand__sub">The SEDUCE trial (sildenafil, bosentan), explained by playing</div>
+    <MotionConfig reducedMotion="user">
+      <StoryContext.Provider value={story}>
+        <div className={`app${open ? " has-detail" : ""}`}>
+          <aside className="spine">
+            <div className="brand">
+              <div className="brand__mark"><Mark /></div>
+              <div>
+                <div className="brand__name">Virtual Trial Lab</div>
+                <div className="brand__sub">From the data to the decision, in 8 stages (SEDUCE: sildenafil, bosentan)</div>
+              </div>
             </div>
-          </div>
 
-          <nav aria-label="Chapters">
-            <ol className="steps">
-              {CHAPTERS.map((c, k) => (
-                <li key={c.q} className="steps__item">
-                  {c.part && <div className="steps__part">{c.part}</div>}
-                  <button
-                    className={`steps__btn${k === i ? " is-current" : ""}${known[k + 1] ? " is-known" : ""}`}
-                    onClick={() => go(k)}
-                    aria-current={k === i ? "step" : undefined}
-                    title={c.q}
-                  >
-                    <span className="steps__dot">{known[k + 1] && k !== i ? "✓" : k + 1}</span>
-                    <span>{c.q}{c.item && <span className="steps__item-tag">{c.item}</span>}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-          </nav>
+            <PipelineNav chapters={CHAPTERS} current={i} known={known} go={go} />
+            <EvidenceBoard chapters={CHAPTERS} known={known} go={go} />
 
-          <div className="casefile" aria-live="polite">
-            <h2>What we know so far</h2>
-            {knownList.length === 0 ? (
-              <p className="empty">Nothing yet. Press “Show the answer” in a chapter and the answer is pinned here.</p>
-            ) : (
-              <ol>
-                <AnimatePresence initial={false}>
-                  {knownList.map((c) => (
-                    <motion.li key={c.n} value={c.n} initial={{ opacity: 0, x: -10, backgroundColor: "#fff3bf" }} animate={{ opacity: 1, x: 0, backgroundColor: "rgba(255,243,191,0)" }} transition={{ duration: 0.9 }}>
-                      {c.short}
-                    </motion.li>
-                  ))}
-                </AnimatePresence>
-              </ol>
+            <div className="spine__actions">
+              <button className={`btn btn--small${tour ? " is-on" : ""}`} onClick={() => setTour(!tour)}>{tour ? "Pause tour" : "Play guided tour"}</button>
+              <button className="btn btn--small" onClick={() => { setKnown({}); setTour(false); go(0); }}>Start again</button>
+            </div>
+            {tour && <div className="tourbar" aria-hidden="true"><div style={{ width: `${(elapsed / ch.secs) * 100}%` }} /></div>}
+          </aside>
+
+          <main className="main">
+            <ChainStrip chain={ch.chain} stage={ch.stage} open={open} active={detail} onOpen={setDetail} />
+            <AnimatePresence mode="wait">
+              <motion.div key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+                <ChapterNum.Provider value={i + 1}>
+                  <C settings={settings} setSettings={setSettings} />
+                </ChapterNum.Provider>
+              </motion.div>
+            </AnimatePresence>
+
+            <div className="footer-nav">
+              <button className="btn" onClick={() => go(i - 1)} disabled={i === 0}>Previous</button>
+              <span className="note">Arrow keys also move between chapters</span>
+              {nextCh ? (
+                <button className="btn btn--primary" onClick={() => go(i + 1)}>
+                  Next{nextCh.stage !== ch.stage ? ` stage, ${STAGES[nextCh.stage - 1].name}` : ""}: {nextCh.q}
+                </button>
+              ) : (
+                <button className="btn btn--primary" onClick={() => go(0)}>Back to the first chapter</button>
+              )}
+            </div>
+            <p className="honesty">
+              Made by Ubaid for the DU trial assessment. Synthetic copy of the SEDUCE trial (Hachulla et al., Ann Rheum Dis 2015; paper images CC BY-NC 4.0). The numbers are those of the submitted notebook <code>Ubaid_DU_followup_answers.ipynb</code> (checked by <code>web_app/check_app_numbers.py</code>); Kaplan-Meier and Cox are recomputed live in the browser and equal lifelines. In the data files, A = sildenafil and B = bosentan. The virtual trials answer design questions; they are not proof of H.
+            </p>
+          </main>
+
+          <AnimatePresence>
+            {open && (
+              <>
+                <motion.div className="detail-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setDetail(null)} />
+                <DetailPanel key={i} ch={ch} n={i + 1} next={nextCh} active={detail} onClose={() => setDetail(null)} go={go} />
+              </>
             )}
-          </div>
-
-          <div className="spine__actions">
-            <button className={`btn btn--small${tour ? " is-on" : ""}`} onClick={() => setTour(!tour)}>{tour ? "Pause tour" : "Play guided tour"}</button>
-            <button className="btn btn--small" onClick={() => { setKnown({}); go(0); }}>Start again</button>
-          </div>
-          {tour && <div className="tourbar" aria-hidden="true"><div style={{ width: `${(elapsed / CHAPTERS[i].secs) * 100}%` }} /></div>}
-        </aside>
-
-        <main className="main">
-          <AnimatePresence mode="wait">
-            <motion.div key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-              <C settings={settings} setSettings={setSettings} />
-            </motion.div>
           </AnimatePresence>
-
-          <div className="footer-nav">
-            <button className="btn" onClick={() => go(i - 1)} disabled={i === 0}>Previous</button>
-            <span className="note">Arrow keys also move between chapters</span>
-            {i < CHAPTERS.length - 1 ? (
-              <button className="btn btn--primary" onClick={() => go(i + 1)}>Next: {CHAPTERS[i + 1].q}</button>
-            ) : (
-              <button className="btn btn--primary" onClick={() => go(0)}>Back to the first chapter</button>
-            )}
-          </div>
-          <p className="honesty">
-            Made by Ubaid for the DU trial assessment, version 1. Synthetic copy of the SEDUCE trial (Hachulla et al., Ann Rheum Dis 2015; paper images CC BY-NC 4.0). Same methods and numbers as the notebook <code>prepare_notebook/version1_DU_trial_analysis.ipynb</code>. In the data files, A = sildenafil and B = bosentan. The virtual trials answer design questions; they are not proof of H.
-          </p>
-        </main>
-      </div>
-    </StoryContext.Provider>
+        </div>
+      </StoryContext.Provider>
+    </MotionConfig>
   );
 }

@@ -1,0 +1,68 @@
+{
+ "paper_t1_abstract_drug": {
+  "page": 1,
+  "column": "abstract box",
+  "heading": "Abstract",
+  "lines": "lines 4 to 7 under the heading"
+ },
+ "paper_t1_bosentan_rule": {
+  "page": 2,
+  "column": "left column",
+  "heading": "Patients",
+  "lines": "lines 14 to 16 under the heading"
+ },
+ "paper_t2_withdrawals": {
+  "page": 3,
+  "column": "left column",
+  "heading": "RESULTS Patients",
+  "lines": "lines 1 to 5 under the heading"
+ },
+ "paper_t3_inaccurate_time": {
+  "page": 5,
+  "column": "right column",
+  "heading": null,
+  "lines": "lines 3 to 8 from the top of the column"
+ },
+ "paper_t2_primary_hr": {
+  "page": 3,
+  "column": "right column",
+  "heading": "Primary end point",
+  "lines": "lines 1 to 3 under the heading"
+ },
+ "paper_t2_bosentan_subgroup": {
+  "page": 4,
+  "column": "right column",
+  "heading": "Subgroup of patients receiving bosentan concomitantly",
+  "lines": "lines 1 to 7 under the heading"
+ },
+ "paper_t2_per_protocol": {
+  "page": 4,
+  "column": "right column",
+  "heading": "Per protocol analysis",
+  "lines": "lines 1 to 3 under the heading"
+ },
+ "paper_t3_dose_recruitment": {
+  "page": 6,
+  "column": "left column",
+  "heading": "Strengths and limitations",
+  "lines": "lines 13 to 30 under the heading"
+ },
+ "paper_t3_sample_size_plan": {
+  "page": 2,
+  "column": "left column",
+  "heading": "Statistical analysis",
+  "lines": "lines 5 to 11 under the heading"
+ },
+ "paper_t3_high_placebo": {
+  "page": 5,
+  "column": "left column",
+  "heading": "The potential reasons for not reaching the primary end point",
+  "lines": "lines 3 to 9 under the heading"
+ },
+ "paper_t3_conclusion": {
+  "page": 6,
+  "column": "left column",
+  "heading": "CONCLUSION",
+  "lines": "lines 6 to 7 under the heading"
+ }
+}

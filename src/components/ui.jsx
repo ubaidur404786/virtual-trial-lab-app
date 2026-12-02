@@ -4,6 +4,8 @@ import { AnimatePresence, animate, motion } from "framer-motion";
 /** Shared story state: which chapter answers the reader has revealed (the "case file"). */
 export const StoryContext = createContext({ known: {}, reveal: () => {}, total: 18 });
 export const useStory = () => useContext(StoryContext);
+/** The chapter's place in the pipeline (set by App.jsx), so chapters can be reordered without editing them. */
+export const ChapterNum = createContext(null);
 
 /** Side panel with tabs: every chapter explains the same idea in a few ways. */
 export function Explain({ tabs }) {
@@ -220,7 +222,7 @@ export function Extra({ title, flow, children }) {
 export function Source({ nb, paper }) {
   return (
     <p className="source">
-      {nb && <>Notebook: <b>Section {nb}</b> of <code>prepare_notebook/version1_DU_trial_analysis.ipynb</code>. </>}
+      {nb && <>Version 1 notebook: <b>Section {nb}</b>. The follow-up notebook task is in “Read in detail”. </>}
       {paper && <>Paper: <b>{paper}</b> (Hachulla et al., Ann Rheum Dis 2015).</>}
     </p>
   );
@@ -306,8 +308,9 @@ export function Myth({ myth, truth }) {
  * A chapter = one question. The reader explores, then reveals the short answer,
  * which is pinned into the case file on the left.
  */
-export function Chapter({ n, kicker, title, lead, answer, myths = [], children }) {
+export function Chapter({ n: nOwn, kicker, title, lead, answer, myths = [], children }) {
   const { known, reveal, total } = useStory();
+  const n = useContext(ChapterNum) ?? nOwn;
   const shown = !!known[n];
   return (
     <section>
