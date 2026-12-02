@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, animate, motion } from "framer-motion";
 
 /** Shared story state: which chapter answers the reader has revealed (the "case file"). */
@@ -126,26 +127,66 @@ export function Verdict({ p, alpha = 0.05, what = "H0" }) {
 
 // ---------- popups (glossary words and drug names) ----------
 // Open the popup above the word, or below it when there is no room above; slide it sideways so it stays
-// inside the window. Returns the props to put on the popup (motion.span).
-function usePopup(ref, open, width) {
-  const [pl, setPl] = useState({ below: false, shift: 0 });
+// inside the window. The popup is drawn on top of the whole page (a portal into <body>, position: fixed),
+// so no box with hidden overflow (banner, table, detail panel) can cut it. Returns the props for motion.span.
+function usePopup(ref, open, width, close) {
+  const [pl, setPl] = useState(null);
   useLayoutEffect(() => {
-    if (!open || !ref.current) return;
+    if (!open || !ref.current) { setPl(null); return; }
     const r = ref.current.getBoundingClientRect();
     const half = Math.min(width, window.innerWidth * 0.86) / 2;
     const cx = r.left + r.width / 2;
     let shift = 0;
     if (cx - half < 8) shift = 8 - (cx - half);
     if (cx + half > window.innerWidth - 8) shift = window.innerWidth - 8 - (cx + half);
-    setPl({ below: r.top < 320, shift });
+    setPl({ below: false, shift, cx, top: r.top, bottom: r.bottom, h: null });
   }, [open, ref, width]);
+  // second step: measure the popup's real height, then put it on the side that has room
+  // (above if it fits, else the larger side, scrolling inside the popup only if neither side is tall enough)
+  const popRef = useRef(null);
+  useLayoutEffect(() => {
+    if (!pl || pl.h != null || !popRef.current) return;
+    const h = popRef.current.offsetHeight;
+    const above = pl.top - 16, below = window.innerHeight - pl.bottom - 16;
+    const goBelow = h > above && below > above;
+    setPl({ ...pl, h, below: goBelow, maxH: Math.max(120, goBelow ? below : above) });
+  }, [pl]);
+  // a fixed popup would stay behind when the page scrolls, so close it then
+  useEffect(() => {
+    if (!open) return;
+    const onScroll = (e) => { if (!popRef.current?.contains(e.target)) close(); };
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll, true); window.removeEventListener("resize", onScroll); };
+  }, [open, close]);
+  const p = pl ?? { below: false, shift: 0, cx: -9999, top: 0, bottom: 0 };
   return {
-    className: pl.below ? "is-below" : "",
-    style: { left: `calc(50% + ${pl.shift}px)`, "--arrow": `${-pl.shift}px` },
-    initial: { opacity: 0, x: "-50%", y: pl.below ? -4 : 4 },
+    ready: !!pl,
+    ref: popRef,
+    className: p.below ? "is-below" : "",
+    style: {
+      left: p.cx + p.shift,
+      ...(p.below ? { top: p.bottom + 8 } : { bottom: window.innerHeight - p.top + 8 }),
+      ...(p.h == null ? { visibility: "hidden" } : { maxHeight: p.maxH, ...(p.h > p.maxH ? { overflowY: "auto", pointerEvents: "auto" } : {}) }),
+      "--arrow": `${-p.shift}px`,
+    },
+    initial: { opacity: 0, x: "-50%", y: p.below ? -4 : 4 },
     animate: { opacity: 1, x: "-50%", y: 0 },
     exit: { opacity: 0 },
     transition: { duration: 0.15 },
+  };
+}
+
+// Open on hover or focus; a click (or a tap on a phone) toggles. A tap fires hover, focus and click
+// together, so a click within 400 ms of opening keeps the popup open instead of closing it again.
+function popupHandlers(setOpen, opened) {
+  const show = () => setOpen((o) => { if (!o) opened.current = Date.now(); return true; });
+  return {
+    onMouseEnter: show,
+    onMouseLeave: () => setOpen(false),
+    onFocus: show,
+    onBlur: () => setOpen(false),
+    onClick: () => setOpen((o) => (o && Date.now() - opened.current < 400 ? true : !o ? ((opened.current = Date.now()), true) : false)),
   };
 }
 
@@ -195,7 +236,9 @@ const DRUGS = {
 export function Drug({ k, cap = false, children }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const pop = usePopup(ref, open, 340);
+  const opened = useRef(0);
+  const close = useCallback(() => setOpen(false), []);
+  const { ready, ...pop } = usePopup(ref, open, 340, close);
   const d = DRUGS[k];
   const word = children ?? (cap ? d.name : d.name.toLowerCase());
   return (
@@ -204,17 +247,14 @@ export function Drug({ k, cap = false, children }) {
       ref={ref}
       className="drug"
       style={{ "--drug": d.color }}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
-      onClick={() => setOpen((o) => !o)}
+      {...popupHandlers(setOpen, opened)}
       aria-describedby={open ? `drug-${k}` : undefined}
     >
       {word}
       {k !== "P" && <span className="drug__tag" aria-hidden="true">{d.tag}</span>}
-      <AnimatePresence>
-        {open && (
+      {createPortal(
+        <AnimatePresence>
+        {open && ready && (
           <motion.span id={`drug-${k}`} role="tooltip" {...pop} className={`term__pop drug__pop ${pop.className}`}>
             <span className="drug__head">
               {d.name}
@@ -225,7 +265,9 @@ export function Drug({ k, cap = false, children }) {
             ))}
           </motion.span>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+        document.body
+      )}
     </button>
   );
 }
@@ -295,27 +337,28 @@ const GLOSSARY = {
 export function Term({ k, children }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const pop = usePopup(ref, open, 280);
+  const opened = useRef(0);
+  const close = useCallback(() => setOpen(false), []);
+  const { ready, ...pop } = usePopup(ref, open, 280, close);
   return (
     <button
       type="button"
       ref={ref}
       className="term"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
-      onBlur={() => setOpen(false)}
-      onClick={() => setOpen((o) => !o)}
+      {...popupHandlers(setOpen, opened)}
       aria-describedby={open ? `g-${k}` : undefined}
     >
       {children}
-      <AnimatePresence>
-        {open && (
+      {createPortal(
+        <AnimatePresence>
+        {open && ready && (
           <motion.span id={`g-${k}`} role="tooltip" {...pop} className={`term__pop ${pop.className}`}>
             {GLOSSARY[k]}
           </motion.span>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+        document.body
+      )}
     </button>
   );
 }

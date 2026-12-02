@@ -160,13 +160,13 @@ pre.code .hl { background: rgba(245, 159, 0, 0.22); display: inline-block; width
 /* ---------- glossary terms ---------- */
 .term { border-bottom: 2px dotted currentColor; cursor: help; position: relative; text-decoration: none; color: inherit; background: none; border-top: 0; border-left: 0; border-right: 0; padding: 0; font: inherit; }
 .term__pop {
-  position: absolute; left: 50%; bottom: calc(100% + 8px); width: min(280px, 80vw); z-index: 30;
+  position: fixed; width: min(280px, 80vw); z-index: 300; pointer-events: none;
   background: var(--ink); color: #fff; font-size: 13.5px; line-height: 1.45; padding: 10px 12px; border-radius: 10px; text-align: left; font-weight: 400;
   box-shadow: 0 12px 30px rgba(23, 32, 51, 0.25);
 }
 .term__pop b { color: #ffd43b; }
 .term__pop::after { content: ""; position: absolute; left: calc(50% + var(--arrow, 0px)); top: 100%; transform: translateX(-50%); border: 7px solid transparent; border-top-color: var(--ink); }
-.term__pop.is-below { bottom: auto; top: calc(100% + 8px); }
+.term__pop.is-below { bottom: auto; }
 .term__pop.is-below::after { top: auto; bottom: 100%; border-top-color: transparent; border-bottom-color: var(--ink); }
 
 /* ---------- myth flip ---------- */
@@ -258,7 +258,7 @@ table.t td.num, table.t th.num { text-align: right; font-variant-numeric: tabula
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .mt { margin-top: 14px; }
 .mb { margin-bottom: 14px; }
-.tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; padding: 7px 10px; border-radius: 8px; font-size: 13px; z-index: 5; white-space: nowrap; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: #fff; padding: 7px 10px; border-radius: 8px; font-size: 13px; z-index: 5; max-width: calc(100% - 24px); }
 .tourbar { height: 3px; background: var(--rule); border-radius: 3px; overflow: hidden; }
 .tourbar > div { height: 100%; background: var(--gold); }
 
@@ -427,7 +427,8 @@ b, strong { font-weight: 600; }
 .msgs .is-bad { color: var(--reject); }
 
 /* ---------- the main question, always on top ---------- */
-.mainq { margin: 0 0 14px; border: 2px solid #7048e8; border-radius: 12px; background: #f3f0ff; overflow: hidden; }
+.mainq { margin: 0 0 14px; border: 2px solid #7048e8; border-radius: 12px; background: #f3f0ff; }
+.mainq__row--a { border-radius: 0 0 10px 10px; }
 .mainq__row { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; padding: 9px 14px; }
 .mainq__row--a { background: #ebfbee; border-top: 1px solid #b2f2bb; }
 .mainq__label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: #fff; background: #7048e8; border-radius: 5px; padding: 2px 7px; flex: 0 0 auto; }
