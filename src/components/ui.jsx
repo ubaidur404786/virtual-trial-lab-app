@@ -6,6 +6,40 @@ export const StoryContext = createContext({ known: {}, reveal: () => {}, total: 
 export const useStory = () => useContext(StoryContext);
 /** The chapter's place in the pipeline (set by App.jsx), so chapters can be reordered without editing them. */
 export const ChapterNum = createContext(null);
+/** The current chapter's pipeline entry (question q, review request, notebook task), set by App.jsx. */
+export const ChapterMeta = createContext(null);
+/** Navigation: chapter number of a component name, its question, and a function to go there (set by App.jsx). */
+export const Nav = createContext({ num: () => null, go: () => {}, q: () => "" });
+
+/**
+ * A link to another chapter, by its component name, so the number stays right if chapters move.
+ * <Ch to="WinnersCurse" /> writes "chapter 14" and jumps there on click. cap = "Chapter", children = own text.
+ */
+export function Ch({ to, cap = false, children }) {
+  const { num, go, q } = useContext(Nav);
+  const n = num(to);
+  if (n == null) return <>{children}</>;
+  return (
+    <a href={`#${n}`} className="chlink" title={`Go to chapter ${n}: ${q(to)}`} onClick={(e) => { e.preventDefault(); go(n - 1); }}>
+      {children ?? `${cap ? "Chapter" : "chapter"} ${n}`}
+    </a>
+  );
+}
+
+/** The review's 11 requests (the follow-up email), by their item code. */
+export const EMAIL_ITEMS = {
+  A1: "say what A and B are",
+  A2: "compare our results with the paper",
+  A3: "list the paper's limitations",
+  B4: "is the 8% false-alarm rate real?",
+  B5: "a power table over effect sizes",
+  B6: "fix success criterion S4",
+  C7: "four-cell healing scenarios",
+  C8: "confounding by severity",
+  C9: "the winner's curse",
+  C10: "the best new trial design",
+  C11: "robustness to another simulator",
+};
 
 /** Side panel with tabs: every chapter explains the same idea in a few ways. */
 export function Explain({ tabs }) {
@@ -220,10 +254,13 @@ export function Extra({ title, flow, children }) {
 
 /** Where to read more: the notebook section and/or the paper page behind a chapter. */
 export function Source({ nb, paper }) {
+  const meta = useContext(ChapterMeta);
   return (
     <p className="source">
-      {nb && <>Version 1 notebook: <b>Section {nb}</b>. The follow-up notebook task is in “Read in detail”. </>}
-      {paper && <>Paper: <b>{paper}</b> (Hachulla et al., Ann Rheum Dis 2015).</>}
+      <b>Read more.</b>{" "}
+      {meta?.task && <>Follow-up notebook <code>Ubaid_DU_followup_answers.ipynb</code>: <b>{meta.task}</b>. </>}
+      {nb && <>First notebook <code>Ubaid_DU_trail_analysis.ipynb</code>: Section {nb}. </>}
+      {paper && <>Paper (Hachulla et al., Ann Rheum Dis 2015): {paper}.</>}
     </p>
   );
 }
@@ -311,11 +348,20 @@ export function Myth({ myth, truth }) {
 export function Chapter({ n: nOwn, kicker, title, lead, answer, myths = [], children }) {
   const { known, reveal, total } = useStory();
   const n = useContext(ChapterNum) ?? nOwn;
+  const meta = useContext(ChapterMeta);
   const shown = !!known[n];
   return (
     <section>
       <div className="kicker"><b>Chapter {n} of {total}</b>, {kicker}</div>
       <h1 className="title">{title}</h1>
+      {meta?.item && (
+        <div className="qbox">
+          <span className="qbox__label">{meta.item.includes(" ") ? "Answers the review requests" : "Answers the review request"}</span>
+          {meta.item.split(" ").map((it) => (
+            <span key={it} className="qbox__item"><b>{it}</b>: {EMAIL_ITEMS[it]}</span>
+          ))}
+        </div>
+      )}
       {lead && <p className="lead">{lead}</p>}
       {answer && (
         <div className="slipbar">
@@ -328,7 +374,7 @@ export function Chapter({ n: nOwn, kicker, title, lead, answer, myths = [], chil
                 animate={{ opacity: 1, y: 0, clipPath: "inset(0 0 0% 0)" }}
                 transition={{ duration: 0.55, ease: [0.2, 0.8, 0.2, 1] }}
               >
-                <div className="slip__label">✓ Answer, added to “What we know so far”</div>
+                <div className="slip__label">✓ Answer, pinned to the evidence board</div>
                 <div className="slip__text">{answer}</div>
               </motion.div>
             ) : (

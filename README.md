@@ -8,7 +8,7 @@ finger ulcers in systemic sclerosis (83 patients), and hypothesis H: does silden
 who already take **bosentan**? In the data files sildenafil is called "treatment A" and bosentan
 "background therapy B"; hover a drug name in the app to see this.
 
-The app is **one pipeline from the data to the decision**: 8 stages, 18 chapters, plus "Use your own data".
+The app is **one pipeline from the data to the decision**: 8 stages (18 chapters), plus a 9th stage, "Use your own data". A banner on every page shows the main question (H) and our answer; every "chapter N" in the text is a link.
 Each chapter asks one question. You play with the chart, then reveal the answer, which adds one piece of
 evidence ("for H", "against H", "neutral") to the **evidence board**. Every chapter shows its **chain**
 (data -> formula -> output -> what it means), and a **"Read in detail"** panel explains it in 4 steps

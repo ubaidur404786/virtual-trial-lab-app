@@ -1,7 +1,7 @@
 // Chapter 1: the trial in one picture, and what "A" and "B" in the data files really are (email item A1).
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Chapter, Code, Drug, Explain, Extra, Source, Stat, Term } from "../components/ui.jsx";
+import { Ch, Chapter, Code, Drug, Explain, Extra, Source, Stat, Term } from "../components/ui.jsx";
 import { COLORS, patients, real } from "../data.js";
 
 export default function Intro() {
@@ -75,7 +75,7 @@ export default function Intro() {
                 </tbody>
               </table>
             </div>
-            <p className="note mt">The paper's bosentan rule is word for word the dictionary's rule, and every count in the files matches the paper (chapter 7 checks them one by one). So A = sildenafil and B = bosentan. The small coloured tag after a drug name (<b style={{ color: COLORS.A }}>A</b>, <b style={{ color: COLORS.B }}>B</b>) reminds you of its name in the data files.</p>
+            <p className="note mt">The paper's bosentan rule is word for word the dictionary's rule, and every count in the files matches the paper (<Ch to="PaperMatch" /> checks them one by one). So A = sildenafil and B = bosentan. The small coloured tag after a drug name (<b style={{ color: COLORS.A }}>A</b>, <b style={{ color: COLORS.B }}>B</b>) reminds you of its name in the data files.</p>
           </div>
         </div>
 
@@ -99,7 +99,7 @@ export default function Intro() {
               "How to use": (
                 <ul>
                   <li>Use the list on the left, or <b>Next</b> at the bottom. <b>Play guided tour</b> plays everything for you.</li>
-                  <li>Each chapter is one question. Explore the chart, then press <b>Show the answer</b>: it is pinned on the left in “What we know so far”.</li>
+                  <li>Each chapter is one question. Explore the chart, then press <b>Show the answer</b>: it is pinned on the left, on the <b>evidence board</b>.</li>
                   <li>Dotted words and drug names open a short explanation when you hover (or tap) them.</li>
                   <li>Purple <b>“+ Extra details”</b> boxes work a tiny example by hand. You can skip them on a first reading.</li>
                 </ul>

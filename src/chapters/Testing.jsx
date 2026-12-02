@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { BellCurve } from "../components/BellCurve.jsx";
-import { Chapter, Drug, Explain, Slider, Source, Verdict, Term } from "../components/ui.jsx";
+import { Ch, Chapter, Drug, Explain, Slider, Source, Verdict, Term } from "../components/ui.jsx";
 import { COLORS, interaction, primary } from "../data.js";
 import { normalCdf, zCrit } from "../lib/stats.js";
 
@@ -153,7 +153,7 @@ export default function Testing() {
                 <ul>
                   <li>p ≥ 0.05 does <b>not</b> mean "no effect". It means <b>not enough evidence</b>.</li>
                   <li>p is <b>not</b> the chance that H0 is true.</li>
-                  <li>A small trial can miss a real effect (low <b>power</b>). Chapter 11 measures this.</li>
+                  <li>A small trial can miss a real effect (low <b>power</b>). <Ch to="ManyTrials" cap /> measures this.</li>
                 </ul>
               ),
             }}

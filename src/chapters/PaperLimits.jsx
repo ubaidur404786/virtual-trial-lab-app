@@ -2,7 +2,7 @@
 // (the sample size was planned for a one-sided test) worked out live.
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Chapter, Explain, Extra, Slider, Source, Term } from "../components/ui.jsx";
+import { Ch, Chapter, Explain, Extra, Slider, Source, Term } from "../components/ui.jsx";
 import { COLORS } from "../data.js";
 import { normalCdf } from "../lib/stats.js";
 import reasonsImg from "../assets/paper/10_reasons_primary_not_reached.jpg";
@@ -11,14 +11,14 @@ import statsImg from "../assets/paper/03_statistical_analysis_sample_size.jpg";
 
 // [what the authors say, what it means in plain words, where the app looks at it]
 const ADMITTED = [
-  ["Placebo healed unexpectedly well (66% instead of about 30%)", "Good wound care in expert centres. Less room for sildenafil to show a gain.", "chapter 12 shows a high placebo rate does NOT by itself lower power"],
-  ["Time to healing is inaccurate (visits only every 4 weeks)", "An ulcer healed at week 8 + 5 days and one at week 8 + 25 days both count as “healed at 12”.", "chapters 3 and 10: these tied times make the test too optimistic"],
-  ["Calcium channel blockers may have helped placebo patients", "Another drug for blood flow, taken more often in the placebo arm.", "chapter 7 (23/42 vs 28/41 users)"],
+  ["Placebo healed unexpectedly well (66% instead of about 30%)", "Good wound care in expert centres. Less room for sildenafil to show a gain.", <><Ch to="FourCells" /> shows a high placebo rate does NOT by itself lower power</>],
+  ["Time to healing is inaccurate (visits only every 4 weeks)", "An ulcer healed at week 8 + 5 days and one at week 8 + 25 days both count as “healed at 12”.", <>chapters <Ch to="Censoring">2</Ch> and <Ch to="Checks">10</Ch>: these tied times make the test too optimistic</>],
+  ["Calcium channel blockers may have helped placebo patients", "Another drug for blood flow, taken more often in the placebo arm.", <><Ch to="PaperMatch" /> (23/42 vs 28/41 users)</>],
   ["Low compliance limit (66%) for the per-protocol group", "Patients who took little drug still count as “per protocol”.", ""],
   ["Dose may be too low (20 mg, 3 times a day)", "Up to 80 mg 3 times a day is used in lung hypertension. A real effect may be hidden.", ""],
-  ["Recruitment target not reached (83 of 120 patients)", "Funding ended. Fewer patients = less power.", "chapter 11"],
+  ["Recruitment target not reached (83 of 120 patients)", "Funding ended. Fewer patients = less power.", <><Ch to="ManyTrials" /></>],
   ["Sample size planned for a one-sided test, but two-sided tests were used", "The trial was underpowered even by its own plan.", "worked out on this page"],
-  ["Time to healing is hard to measure; future trials may prefer the number of ulcers at each visit", "The authors suggest another main endpoint.", "chapter 15 tests this idea"],
+  ["Time to healing is hard to measure; future trials may prefer the number of ulcers at each visit", "The authors suggest another main endpoint.", <><Ch to="Designs" /> tests this idea</>],
   ["Raynaud measured with a simple 0-100 scale, not the standard Raynaud score", "A weak secondary endpoint.", ""],
 ];
 

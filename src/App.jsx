@@ -19,9 +19,10 @@ import Robustness from "./chapters/Robustness.jsx";
 import Circularity from "./chapters/Circularity.jsx";
 import Summary from "./chapters/Summary.jsx";
 import OwnData from "./chapters/OwnData.jsx";
-import { ChapterNum, StoryContext } from "./components/ui.jsx";
+import { ChapterMeta, ChapterNum, Ch, Drug, Nav, StoryContext } from "./components/ui.jsx";
 import { ChainStrip, DetailPanel, EvidenceBoard, PipelineNav } from "./components/pipeline_ui.jsx";
 import { FLOW, STAGES } from "./pipeline.jsx";
+import { interaction } from "./data.js";
 
 const COMP = { Intro, DataMap, Censoring, KaplanMeier, Testing, Interaction, PaperMatch, PaperLimits, Generator, Checks, ManyTrials, FourCells, Confounding, WinnersCurse, Designs, Robustness, Circularity, Summary, OwnData };
 
@@ -50,6 +51,33 @@ const META = {
 
 const CHAPTERS = FLOW.map((f) => ({ ...f, ...META[f.comp], C: COMP[f.comp], answerable: f.comp !== "OwnData" }));
 
+const NUM = Object.fromEntries(CHAPTERS.map((c, k) => [c.comp, k + 1]));
+
+/** The one question the whole app answers, and our answer, always on top. */
+function MainQuestion({ current }) {
+  const [open, setOpen] = useState(true);
+  const ix = interaction.AxB;
+  return (
+    <div className={`mainq${open ? "" : " is-closed"}`}>
+      <div className="mainq__row">
+        <span className="mainq__label">Main question (H)</span>
+        <span className="mainq__q">Do finger ulcers heal faster with <Drug k="A" /> in patients who also take <Drug k="B" />?</span>
+        <button className="mainq__toggle" onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Hide our answer" : "Show our answer"}</button>
+      </div>
+      {open && (
+        <div className="mainq__row mainq__row--a">
+          <span className="mainq__label mainq__label--a">Our answer</span>
+          <span className="mainq__a">
+            <b>Not proven.</b> There is a hint (interaction {ix.hr.toFixed(2)}, 95% CI {ix.lo.toFixed(2)} to {ix.hi.toFixed(2)}, p = {ix.p.toFixed(2)}), but the trial was too small to tell.
+            A new trial of about <b>250-300 patients, half on bosentan</b>, could answer it.{" "}
+            {current !== NUM.Summary && <Ch to="Summary">See how we get there (chapter {NUM.Summary}) →</Ch>}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
 const fromHash = () => {
   const n = parseInt(window.location.hash.replace("#", ""), 10);
   return n >= 1 && n <= CHAPTERS.length ? n - 1 : 0;
@@ -72,6 +100,7 @@ export default function App() {
   const [detail, setDetail] = useState(null); // null = closed, 0..3 = open at that step
 
   const story = useMemo(() => ({ known, total: CHAPTERS.length, reveal: (n) => setKnown((k) => ({ ...k, [n]: true })) }), [known]);
+  const nav = { num: (c) => NUM[c] ?? null, q: (c) => CHAPTERS[NUM[c] - 1]?.q ?? "", go: (k) => go(k) };
 
   const go = (k) => {
     const n = Math.max(0, Math.min(CHAPTERS.length - 1, k));
@@ -124,13 +153,14 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <StoryContext.Provider value={story}>
+      <Nav.Provider value={nav}>
         <div className={`app${open ? " has-detail" : ""}`}>
           <aside className="spine">
             <div className="brand">
               <div className="brand__mark"><Mark /></div>
               <div>
                 <div className="brand__name">Virtual Trial Lab</div>
-                <div className="brand__sub">From the data to the decision, in 8 stages (SEDUCE: sildenafil, bosentan)</div>
+                <div className="brand__sub">SEDUCE trial: 8 stages from the data to the decision, then a 9th to test your own data</div>
               </div>
             </div>
 
@@ -145,11 +175,14 @@ export default function App() {
           </aside>
 
           <main className="main">
+            <MainQuestion current={i + 1} />
             <ChainStrip chain={ch.chain} stage={ch.stage} open={open} active={detail} onOpen={setDetail} />
             <AnimatePresence mode="wait">
               <motion.div key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
                 <ChapterNum.Provider value={i + 1}>
-                  <C settings={settings} setSettings={setSettings} />
+                  <ChapterMeta.Provider value={ch}>
+                    <C settings={settings} setSettings={setSettings} />
+                  </ChapterMeta.Provider>
                 </ChapterNum.Provider>
               </motion.div>
             </AnimatePresence>
@@ -179,6 +212,7 @@ export default function App() {
             )}
           </AnimatePresence>
         </div>
+      </Nav.Provider>
       </StoryContext.Provider>
     </MotionConfig>
   );

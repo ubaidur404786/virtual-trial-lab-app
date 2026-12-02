@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { Chapter, Code, Drug, Explain, Extra, Source, Term } from "../components/ui.jsx";
+import { Ch, Chapter, Code, Drug, Explain, Extra, Source, Term } from "../components/ui.jsx";
 import { COLORS, interaction, km, patients, subB, subNoB } from "../data.js";
 
 function Forest({ rows }) {
@@ -101,7 +101,7 @@ export default function Interaction() {
               "The paper": (
                 <ul>
                   <li>The paper reports only the <Term k="subgroup">subgroup</Term>: sildenafil in bosentan users, HR <b>1.75</b> (0.94 to 3.26), p = 0.08. We get <b>{subB.hr.toFixed(2)}</b>, p = {subB.p.toFixed(2)}.</li>
-                  <li>In the paper this result <b>disappears after adjusting for severity</b> (p = 0.41). In our synthetic data it does not (p stays about 0.06): the copy lost the link between severity and bosentan (chapter 7).</li>
+                  <li>In the paper this result <b>disappears after adjusting for severity</b> (p = 0.41). In our synthetic data it does not (p stays about 0.06): the copy lost the link between severity and bosentan (<Ch to="PaperMatch" />).</li>
                   <li>The paper <b>never tests the interaction</b> itself, yet its abstract calls the bosentan result “promising”.</li>
                 </ul>
               ),

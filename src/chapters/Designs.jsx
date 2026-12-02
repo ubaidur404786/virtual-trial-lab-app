@@ -2,7 +2,7 @@
 // Planning value: true interaction 2.0 (not 2.45, because of the winner's curse in chapter 14).
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Chapter, Drug, Explain, Extra, Source, Term } from "../components/ui.jsx";
+import { Ch, Chapter, Drug, Explain, Extra, Source, Term } from "../components/ui.jsx";
 import { COLORS, sim } from "../data.js";
 
 const D = sim.c10;
@@ -40,7 +40,7 @@ export default function Designs() {
       n={15}
       kicker="exploring H"
       title="Which new trial would find H with the fewest patients?"
-      lead={<>Five designs, each changing one thing compared with SEDUCE. 500 virtual trials per design and size, in a world where the true sildenafil × bosentan interaction is <b>2.0</b> (a safer guess than 2.45, chapter 14). The dotted vertical line of each curve marks where it reaches 80% power. Hover a curve, or switch designs on and off.</>}
+      lead={<>Five designs, each changing one thing compared with SEDUCE. 500 virtual trials per design and size, in a world where the true sildenafil × bosentan interaction is <b>2.0</b> (a safer guess than 2.45, <Ch to="WinnersCurse" />). The dotted vertical line of each curve marks where it reaches 80% power. Hover a curve, or switch designs on and off.</>}
       answer={<><b>Enriching</b> the trial to 50% <Drug k="B" /> users needs the fewest patients (about {best.n80}, vs 275 for a SEDUCE-like trial). Stratifying alone gives no real gain. The “number of ulcers at week 12” endpoint is clearly worse (about 465), under my assumption that the drugs do not change new ulcers.</>}
       myths={[{ myth: "Counting ulcers at week 12 is simpler, so it needs fewer patients.", truth: "Simpler, but it throws away WHEN each ulcer healed, and the counts vary a lot between patients. Here it needs about 465 patients instead of 250-275." }]}
     >
@@ -76,8 +76,8 @@ export default function Designs() {
               <li>main endpoint: time to healing of each ulcer (as SEDUCE);</li>
               <li><b>about 50% bosentan users</b> (<Term k="enrich">enrichment</Term>);</li>
               <li>coin toss for sildenafil <b>inside</b> bosentan groups and severity groups;</li>
-              <li>analysis adjusted for severity (chapter 13), with a small-sample / ties correction or a permutation test (chapter 10);</li>
-              <li><b>about 250-300 patients</b> if the true interaction is 2.0; more if ulcers of one patient are more alike than in our model (chapter 16).</li>
+              <li>analysis adjusted for severity (<Ch to="Confounding" />), with a small-sample / ties correction or a permutation test (<Ch to="Checks" />);</li>
+              <li><b>about 250-300 patients</b> if the true interaction is 2.0; more if ulcers of one patient are more alike than in our model (<Ch to="Robustness" />).</li>
             </ul>
           </div>
           <Explain

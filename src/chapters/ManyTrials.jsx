@@ -2,7 +2,7 @@
 // effect sizes x trial sizes gives a power table. The reader can also run virtual trials live in the browser.
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Chapter, Explain, Extra, Slider, Source, Term } from "../components/ui.jsx";
+import { Ch, Chapter, Explain, Extra, Slider, Source, Term } from "../components/ui.jsx";
 import { COLORS, sim, toGen } from "../data.js";
 import { interactionTest, makeRng, makeVirtualTrial } from "../lib/stats.js";
 import { settingsToCfg } from "./Generator.jsx";
@@ -166,7 +166,7 @@ export default function ManyTrials({ settings, setSettings }) {
                 </div>
               ))}
             </div>
-            <p className="note mt">The first column (H false) is the false-alarm rate: {cell(83, 1).toFixed(1)}% at 83 patients, falling to about 5% from 300 patients (chapter 10). Each cell has a simulation error of at most 1.6 points.</p>
+            <p className="note mt">The first column (H false) is the false-alarm rate: {cell(83, 1).toFixed(1)}% at 83 patients, falling to about 5% from 300 patients (<Ch to="Checks" />). Each cell has a simulation error of at most 1.6 points.</p>
           </div>
           <div className="viz">
             <div className="kicker">{replayKey ? `Replaying the notebook: ${replayKey.replace(" | ", ", ")} patients (interaction 2.45 when H is true)` : `Live in your browser: ${settings.hOn ? "H true" : "H false"}, ${settings.n} patients`}</div>
@@ -210,7 +210,7 @@ export default function ManyTrials({ settings, setSettings }) {
               ),
               "Which effect to plan for?": (
                 <>
-                  <p>Planning with 2.45 (the value we saw) is <b>optimistic</b>: an estimate from a small trial that is “nearly significant” is usually too big (chapter 14, the <Term k="winner">winner's curse</Term>).</p>
+                  <p>Planning with 2.45 (the value we saw) is <b>optimistic</b>: an estimate from a small trial that is “nearly significant” is usually too big (<Ch to="WinnersCurse" />, the <Term k="winner">winner's curse</Term>).</p>
                   <p>A safer planning value is 1.5 to 2.0, which means <b>about 300 patients</b> or more.</p>
                 </>
               ),

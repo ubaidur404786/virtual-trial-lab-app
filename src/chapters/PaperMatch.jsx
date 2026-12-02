@@ -2,7 +2,7 @@
 // synthetic data can never give a clinical conclusion.
 import React, { useState } from "react";
 import { motion } from "framer-motion";
-import { Chapter, Drug, Explain, Extra, Source, Term } from "../components/ui.jsx";
+import { Ch, Chapter, Drug, Explain, Extra, Source, Term } from "../components/ui.jsx";
 import { COLORS, interaction, primary, subB } from "../data.js";
 import fig2 from "../assets/paper/09_figure2_healing_rate.jpg";
 import subgroupImg from "../assets/paper/08b_bosentan_subgroup_safety.jpg";
@@ -143,7 +143,7 @@ export default function PaperMatch() {
           <div className="viz">
             <h3 style={{ margin: "0 0 6px", fontSize: 15 }}>% of ulcers healed at each visit: paper (light) vs our data (dark)</h3>
             <HealBars />
-            <p className="note">Placebo healing is <b>high</b> in both: 66% by week 12. The trial planned on about 30% (older trials). This is the paper's first limitation (next chapter).</p>
+            <p className="note">Placebo healing is <b>high</b> in both: 66% by week 12. The trial planned on about 30% (older trials). This is the paper's first limitation (<Ch to="PaperLimits">next chapter</Ch>).</p>
           </div>
           <div className="viz">
             <h3 style={{ margin: "0 0 6px", fontSize: 15 }}>How much can the main HR move by chance alone?</h3>

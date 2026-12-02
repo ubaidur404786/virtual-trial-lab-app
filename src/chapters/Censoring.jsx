@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Chapter, Code, Explain, Extra, Source, Term } from "../components/ui.jsx";
+import { Ch, Chapter, Code, Explain, Extra, Source, Term } from "../components/ui.jsx";
 import { COLORS, km, ulcers } from "../data.js";
 
 // pick a mix of real ulcers: healed at 4, 8, 12 and censored at 4, 8, 12
@@ -145,7 +145,7 @@ ulc["event_healed"].value_counts()    # 1: 137, 0: 55`}</Code>
 ulcer Y heals at week 8 + 25 days   -> next visit week 12 -> recorded "healed at 12"
               very different real times, the same number in the data (a "tie")`}
           >
-            <p>The authors list this as a limitation: time to healing is <b>inaccurate</b> when ulcers are only checked every 4 weeks. Chapter 10 shows that these tied times also make the statistical test a bit too optimistic.</p>
+            <p>The authors list this as a limitation: time to healing is <b>inaccurate</b> when ulcers are only checked every 4 weeks. <Ch to="Checks" cap /> shows that these tied times also make the statistical test a bit too optimistic.</p>
           </Extra>
         </div>
       </div>

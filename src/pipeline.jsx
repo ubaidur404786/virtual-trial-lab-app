@@ -246,7 +246,7 @@ recruited 83 of the 120 planned patients`,
     },
   },
   {
-    comp: "Generator", stage: 5, task: "Part B, checks 1 and 2",
+    comp: "Generator", stage: 5, task: "Part B, “Before Part B”, checks 1 and 2",
     chain: ["83 real patients", "rate = speed × frailty × HRs", "virtual trials like the real", "H can be switched on/off"],
     evidence: { dir: "neutral", text: "A generator with 2 tuned numbers copies the real trial and lets us switch H on or off." },
     detail: {
@@ -397,7 +397,7 @@ V1 slow start  V2 fast start  V3 drug dropout  V4 dropout if open  V5/V6 stronge
     },
   },
   {
-    comp: "Circularity", stage: 8, task: "version 1 notebook, Section 21",
+    comp: "Circularity", stage: 8, task: null,
     chain: ["83 real + 400 virtual", "z = b / SE, SE ∝ 1 / √n", `p = ${sim.circularity.p_mix.toExponential(1)}`, "copies are not evidence"],
     evidence: { dir: "neutral", text: "Adding virtual patients shrinks p but adds no evidence: they are copies of our own result." },
     detail: {

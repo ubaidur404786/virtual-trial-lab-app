@@ -213,7 +213,11 @@ export function DetailPanel({ ch, n, next, active, onClose, go }) {
         <Fig src={d.fig3} cap={d.fig3Cap} />
         <Fig src={d.crop} cap={d.cropCap} paper />
         <Fig src={d.crop2} cap={d.crop2Cap} paper />
-        <p className="dmore">More: <b>{ch.task}</b> of the notebook <code>Ubaid_DU_followup_answers.ipynb</code>.</p>
+        <p className="dmore">
+          {ch.task
+            ? <>More: <b>{ch.task}</b> of the follow-up notebook <code>Ubaid_DU_followup_answers.ipynb</code>.</>
+            : <>More: the first notebook <code>Ubaid_DU_trail_analysis.ipynb</code> (this point is not a follow-up task).</>}
+        </p>
       </div>
     </motion.aside>
   );

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BellCurve } from "../components/BellCurve.jsx";
-import { Chapter, Code, Drug, Explain, Slider, Source, Verdict, fmtP, Term } from "../components/ui.jsx";
+import { Ch, Chapter, Code, Drug, Explain, Slider, Source, Verdict, fmtP, Term } from "../components/ui.jsx";
 import { COLORS, genBase, sim } from "../data.js";
 import { interactionTest, makeRng, makeVirtualTrial } from "../lib/stats.js";
 
@@ -180,7 +180,7 @@ export default function Generator({ settings, setSettings }) {
           <AnimatePresence>
             {result && (
               <motion.div className="card mt" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} style={{ borderColor: "rgba(245,159,0,.5)" }}>
-                <h3>The same Cox interaction test as chapter 6</h3>
+                <h3>The same Cox interaction test as <Ch to="Interaction" /></h3>
                 <div className="stats mb">
                   <div className="stat"><div className="stat__v" style={{ color: COLORS.gold }}>{result.hr.toFixed(2)}</div><div className="stat__l">interaction HR the test sees</div></div>
                   <div className="stat"><div className="stat__v">{result.fit.AxB.lo.toFixed(2)}–{result.fit.AxB.hi.toFixed(2)}</div><div className="stat__l">95% CI</div></div>
@@ -192,7 +192,7 @@ export default function Generator({ settings, setSettings }) {
                   Truth inside the simulator: <b>{settings.hOn ? `H is TRUE (sildenafil × bosentan = ${settings.axb.toFixed(2)} inside the generator)` : "H is FALSE (sildenafil × bosentan = 1)"}</b>.{" "}
                   {settings.hOn && result.p >= 0.05 && "The test missed a real effect: this is a type II error."}
                   {!settings.hOn && result.p < 0.05 && "The test found an effect that does not exist: a false alarm (type I error)."}
-                  {settings.hOn && result.p < 0.05 && "The test found the real effect this time. Is that luck? Chapter 11 runs it hundreds of times."}
+                  {settings.hOn && result.p < 0.05 && <>The test found the real effect this time. Is that luck? <Ch to="ManyTrials" cap /> runs it hundreds of times.</>}
                   {!settings.hOn && result.p >= 0.05 && "Correct: no effect, and the test did not find one."}
                 </p>
               </motion.div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Chapter, Explain, Source, fmtP } from "../components/ui.jsx";
+import { Ch, Chapter, Explain, Source, fmtP } from "../components/ui.jsx";
 import { COLORS, sim } from "../data.js";
 
 export default function Circularity() {
@@ -76,7 +76,7 @@ export default function Circularity() {
               Analogy: <p>One witness tells the police a story. Then the police record the <b>same witness 400 times</b> and say "401 witnesses agree!". The story is not more true. It is the same story.</p>,
               "So what is the simulator for?": (
                 <ul>
-                  <li><b>Design questions</b>: is the test fair (chapter 10)? What is the power (11, 12)? Can bias fake H (13)? Is our estimate inflated (14)? Which design (15)? Are the answers robust (16)?</li>
+                  <li><b>Design questions</b>: is the test fair (<Ch to="Checks" />)? What is the power (<Ch to="ManyTrials" />, <Ch to="FourCells" />)? Can bias fake H (<Ch to="Confounding" />)? Is our estimate inflated (<Ch to="WinnersCurse" />)? Which design (<Ch to="Designs" />)? Are the answers robust (<Ch to="Robustness" />)?</li>
                   <li><b>Not</b> to decide if H is true. Only new real patients can do that.</li>
                 </ul>
               ),
