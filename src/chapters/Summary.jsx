@@ -43,7 +43,7 @@ export default function Summary() {
       {view === "answer" && (
         <div className="grid2" style={{ gridTemplateColumns: "1fr 1fr" }}>
           {[
-            ["1. The data cannot tell", "rgba(28,126,214,.4)", <>Interaction {interaction.AxB.hr.toFixed(2)} with a CI from {interaction.AxB.lo.toFixed(2)} to {interaction.AxB.hi.toFixed(2)}. The test gives about 8% false alarms instead of 5%, and the trial had only 20-54% power to find H.</>],
+            ["1. The data cannot tell", "rgba(28,126,214,.4)", <>Interaction {interaction.AxB.hr.toFixed(2)} with a CI from {interaction.AxB.lo.toFixed(2)} to {interaction.AxB.hi.toFixed(2)}. The robust Cox test gives 8.25% false alarms instead of 5%, so its p = 0.08 is too optimistic. The permutation test is fair (5.2% false alarms) and gives <b>p = 0.15</b>, so we do not reject the null. The trial had only 20-54% power to find H.</>],
             ["2. The signal is probably weaker than it looks", "rgba(245,159,0,.5)", <>A small trial can only look “nearly significant” with a big estimate (winner's curse), and part of it may be severity in disguise: the paper's own adjusted p is 0.41.</>],
             ["3. H is still worth testing", "rgba(112,72,232,.4)", <><Drug k="B" /> and <Drug k="A" /> act on two different vessel-narrowing pathways, so a synergy is plausible. But only a trial designed for it can answer.</>],
             ["4. The trial that would answer it", "rgba(47,158,68,.45)", <>About 250-300 patients, half on bosentan, sildenafil randomised inside bosentan and severity groups, time to healing of each ulcer, an interaction test written in advance, adjusted for severity, with a corrected SE or a permutation test.</>],
@@ -83,7 +83,7 @@ export default function Summary() {
       <div className="grid3 mt">
         <div className="card"><h3>What the simulator was for</h3><p>Design and method questions: is the test fair, what is the power, can bias fake H, which design. Never to “prove” H (<Ch to="Circularity" />).</p></div>
         <div className="card"><h3>Limits of this work</h3><p>Everything in the simulator depends on its assumptions (frailty, proportional hazards, new ulcers not affected by the drugs). It was calibrated on synthetic data, so its numbers illustrate the method, not a real protocol.</p></div>
-        <div className="card"><h3>Not done yet</h3><p>The fixes for the optimistic test (tie-aware SE, small-sample correction, permutation test) are diagnosed but not yet implemented and re-validated.</p></div>
+        <div className="card"><h3>Fixing the optimistic test</h3><p>A permutation test (shuffle sildenafil within bosentan groups, keep each patient's ulcers together) brings false alarms from 8.5% to 5.2% on null virtual trials. On the real data it gives p = 0.15 for the interaction (robust Cox: 0.08).</p></div>
       </div>
       <Source nb="22 and 23" />
     </Chapter>

@@ -68,7 +68,7 @@ function MainQuestion({ current }) {
         <div className="mainq__row mainq__row--a">
           <span className="mainq__label mainq__label--a">Our answer</span>
           <span className="mainq__a">
-            <b>Not proven.</b> There is a hint (interaction {ix.hr.toFixed(2)}, 95% CI {ix.lo.toFixed(2)} to {ix.hi.toFixed(2)}, p = {ix.p.toFixed(2)}), but the trial was too small to tell.
+            <b>Not proven.</b> There is a hint (interaction {ix.hr.toFixed(2)}, 95% CI {ix.lo.toFixed(2)} to {ix.hi.toFixed(2)}, p = {ix.p.toFixed(2)}), but this robust Cox test gives 8.25% false alarms with 83 patients. The fair <b>permutation test</b> (5.2% false alarms) gives <b>p = 0.15</b>, so we do not reject the null: the trial was too small to tell.
             A new trial of about <b>250-300 patients, half on bosentan</b>, could answer it.{" "}
             {current !== NUM.Summary && <Ch to="Summary">See how we get there (chapter {NUM.Summary}) →</Ch>}
           </span>
